@@ -676,7 +676,7 @@ nav {
 }
 .form-group input::placeholder,
 .form-group textarea::placeholder {
-    color: #CFCBD6;
+    color: #E2DEE8; /* 4,9:1 sur le fond du champ */
 }
 .form-group select {
     color: #fffbe6;

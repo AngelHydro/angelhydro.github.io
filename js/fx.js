@@ -19,7 +19,10 @@ if (ciel) {
     const GLYPHES = '01{}<>/=+-*;:.#$';            // caractères de la trame, au hasard
     const DENSES = '.:+*#@';                        // du plus calme au plus agité
     const VITESSE = 420, LARGEUR = 46, DUREE = 2.2; // vague : px/s, épaisseur de l'anneau, secondes de vie
-    let w, h, dpr, cases = [], ondes = [], souris = null, actif = false, enCours = false, dernier = 0;
+    const SUIVI = 70, ECART_ONDES = 34;            // halo : temps de rattrapage (ms) ; une onde tous les 34 px parcourus
+    let w, h, dpr, cases = [], ondes = [], actif = false, enCours = false, dernier = null, avant = 0;
+    // le halo glisse vers le pointeur (cible) au lieu de sauter, et s'allume / s'éteint en fondu (presence)
+    let cible = null, souris = null, presence = 0;
 
     function dimensionner() {
         dpr = Math.min(devicePixelRatio || 1, 2);
@@ -49,9 +52,9 @@ if (ciel) {
                 force += Math.abs(vague);
                 dx += ex / d * vague * 7; dy += ey / d * vague * 7;
             }
-            if (souris) { // halo léger sous le pointeur
+            if (presence > 0.01) { // halo léger sous le pointeur
                 const sx = c.x - souris.x, sy = c.y - souris.y;
-                force += Math.exp(-(sx * sx + sy * sy) / 9000) * 0.5;
+                force += Math.exp(-(sx * sx + sy * sy) / 9000) * 0.5 * presence;
             }
             force = Math.min(force, 1);
             const x = c.x + dx, y = c.y + dy;
@@ -75,16 +78,25 @@ if (ciel) {
     }
     // l'animation ne tourne que tant qu'une onde est en vie (sinon : image fixe, aucun calcul)
     function boucle(t) {
+        // rattrapage exponentiel : même fluidité à 60 Hz qu'à 144 Hz
+        const k = 1 - Math.exp(-Math.min(t - avant, 100) / SUIVI);
+        avant = t;
+        if (cible) { souris.x += (cible.x - souris.x) * k; souris.y += (cible.y - souris.y) * k; }
+        presence += ((cible ? 1 : 0) - presence) * k;
         dessiner(t);
-        enCours = actif && (ondes.length > 0 || souris !== null);
+        const pose = !cible ? presence < 0.01 : Math.abs(cible.x - souris.x) + Math.abs(cible.y - souris.y) < 0.5 && presence > 0.99;
+        enCours = actif && (ondes.length > 0 || !pose); // halo arrivé et plus d'onde : image fixe, aucun calcul
         if (enCours) requestAnimationFrame(boucle);
     }
-    function relancer() { if (actif && !enCours) { enCours = true; requestAnimationFrame(boucle); } }
+    function relancer() { if (actif && !enCours) { enCours = true; avant = performance.now(); requestAnimationFrame(boucle); } }
     function onde(e, forcer) {
         const r = ciel.getBoundingClientRect();
         const p = { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() };
-        if (survol) souris = p;
-        if (forcer || p.t - dernier > 140) { ondes.push(p); dernier = p.t; if (ondes.length > 12) ondes.shift(); }
+        if (survol) { cible = p; if (!souris) souris = { x: p.x, y: p.y }; }
+        // les ondes suivent la distance parcourue (sillage régulier), pas le temps
+        if (forcer || !dernier || Math.hypot(p.x - dernier.x, p.y - dernier.y) > ECART_ONDES && p.t - dernier.t > 45) {
+            ondes.push(p); dernier = p; if (ondes.length > 16) ondes.shift();
+        }
         relancer();
     }
     dimensionner();
@@ -95,7 +107,7 @@ if (ciel) {
         const accueil = ciel.parentElement;
         accueil.addEventListener('pointermove', (e) => onde(e, false), { passive: true });
         accueil.addEventListener('pointerdown', (e) => onde(e, true), { passive: true });
-        accueil.addEventListener('pointerleave', () => { souris = null; });
+        accueil.addEventListener('pointerleave', () => { cible = null; dernier = null; relancer(); });
     }
 }
 
@@ -239,8 +251,10 @@ if (epee && !admin) {
     // Saut dans le temps, dans un sens comme dans l'autre : la nouvelle époque s'étend en cercle depuis
     // la fente du socle (View Transitions), et chaque élément y arrive quand l'onde le touche.
     // Sans View Transitions : flash blanc qui masque le changement.
+    const annonce = document.getElementById('annonce-epoque');
     function sautDansLeTemps(versModerne) {
         enPause = true;
+        annonce.textContent = versModerne ? 'L’épée est retirée : le site passe en version moderne.' : 'L’épée est replantée : retour au site rétro.';
         if (calme) { html.classList.toggle('moderne', versModerne); enPause = false; return; }
         const r = epee.getBoundingClientRect();
         const x = r.left + r.width / 2, y = r.top + r.height * 0.68; // la fente du socle
@@ -316,6 +330,7 @@ if (epee && !admin) {
         document.body.append(ecran);
         setTimeout(() => {
             document.getElementById('home').scrollIntoView({ behavior: 'instant' });
+            document.getElementById('main').focus({ preventScroll: true }); // le clavier repart du haut, pas du footer
             ecran.remove();
             enPause = false;
         }, 2500);
