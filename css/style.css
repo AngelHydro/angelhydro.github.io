@@ -45,7 +45,7 @@ html, body {
     scroll-padding-top: var(--header-h); /* sections et focus clavier arrivent juste sous le header */
 }
 
-/* Nouvelles animations au scroll */
+/* Animations au défilement */
 .fade-in {
     opacity: 0;
     transform: translateY(30px);
@@ -214,7 +214,7 @@ nav {
     align-items: center;
     padding: 0 15px;
     background-color: var(--violet-nav);
-    z-index: 1000; /* Ajoute cette ligne pour que le header soit au-dessus de tout */
+    z-index: 1000; /* au-dessus de tout le contenu */
 }
 
 .logo {
@@ -225,14 +225,8 @@ nav {
     margin-top: 0; margin-bottom: 0; margin-left: 75px; margin-right: 25px;
     width: 40px;
 }
-.logo-name {
-    margin-left: 10px;
-    color: white;
-    font-size: 28px;
-    font-weight: 400;
-    font-family: 'Bitcount';
-}
 .logo .logo-name {
+    margin-left: 10px;
     font-family: 'Bitcount';
     font-size: 28px;
     font-weight: 400;
@@ -372,7 +366,6 @@ nav {
     grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
     gap: 30px;
     margin-bottom: 30px;
-    /* Supprime flex: 1 pour que la grille garde sa taille naturelle */
 }
 
 .project-card {
@@ -384,7 +377,7 @@ nav {
     transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.2s steps(2), transform 0.2s steps(2); /* déplacement « pixel » en 2 crans */
     border: 3px solid var(--texte-fonce);
     box-shadow: var(--ombre);
-    z-index: 1; /* Ajoute cette ligne pour s'assurer que les cartes restent en dessous du header */
+    z-index: 1; /* sous le header */
     /* Animation d'apparition (seulement le départ : le survol garde la main sur transform ensuite) */
     animation: fadeInUp 0.6s ease backwards;
 }
@@ -517,7 +510,7 @@ nav {
     font-family: 'Pixelify Sans';
     font-size: 16px;
     font-weight: 600;
-    z-index: 1; /* Ajoute cette ligne pour s'assurer que les boutons restent en dessous du header */
+    z-index: 1; /* sous le header */
 }
 .filter-btn:hover {
     background: var(--or-carte-survol);
@@ -610,7 +603,6 @@ nav {
 }
 .contact-icon {
     flex: none;
-    font-size: 24px;
     width: 50px;
     height: 50px;
     display: flex;
@@ -662,7 +654,6 @@ nav {
 .form-group select:focus,
 .form-group textarea:focus {
     border-color: var(--or);
-    background: rgba(255, 255, 255, 0.08);
     transform: translateY(-2px);
 }
 .form-group input::placeholder,
@@ -670,13 +661,9 @@ nav {
     color: #CFCBD6;
 }
 .form-group select {
-    color: #fffbe6; /* Texte foncé pour la sélection */
-    background: rgba(255, 255, 255, 0.08); /* Fond clair pour la sélection */
+    color: #fffbe6;
     border: 2px solid var(--or);
-    font-family: 'Pixelify Sans';
-    font-size: 16px;
     font-weight: 600;
-    transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease; /* effets de survol uniquement */
 }
 .form-group select option {
     color: black;
@@ -827,10 +814,8 @@ footer a {
     font-size: inherit;
 }
 footer {
-    align-items: center;
     text-align: center;
     padding: 15px 15px;
-    gap: 10px; /* espace entre les éléments */
     background-color: var(--violet-nav);
 }
 footer span {
@@ -1138,7 +1123,6 @@ p a { text-decoration: underline; text-underline-offset: 3px; }
     .contact-icon {
         width: 40px;
         height: 40px;
-        font-size: 20px;
     }
 
     /* Blog */
@@ -1168,7 +1152,7 @@ p a { text-decoration: underline; text-underline-offset: 3px; }
     color: var(--texte-fonce);
 }
 
-/* Accueil : grille de pixels discrète qui s'efface vers les bords */
+/* Accueil : taille du logo et du nom */
 .home-content img {
     width: 260px;
 }
@@ -1316,7 +1300,7 @@ main > div > h2::after {
 }
 
 
-/* ---------- Variante C : rétro poussé (écran CRT) ---------- */
+/* ---------- Rétro poussé (écran CRT) ---------- */
 /* Lignes de balayage sur toute la page */
 body::after {
     content: '';
@@ -1393,7 +1377,7 @@ h1, h2, h3 { text-wrap: balance; }
     mask-image: radial-gradient(ellipse at center, black 30%, transparent 85%);
 }
 .home-content {
-    position: relative; /* au-dessus du champ d'étoiles */
+    position: relative; /* au-dessus de la trame animée */
 }
 /* Logo qui flotte, et fait un tour au survol */
 .home-content img.visible {
