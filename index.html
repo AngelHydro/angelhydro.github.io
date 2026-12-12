@@ -263,6 +263,8 @@
 
     </main>
     <footer>
+        <!-- Barre de vie : 3 cœurs qui se vident quart par quart quand on maintient Espace près de l'épée (fx.js) -->
+        <div class="coeurs" aria-hidden="true"><i></i><i></i><i></i></div>
         <!-- Épée de légende dans son socle (easter egg, piloté par fx.js).
              Épée : manche, garde et haut de la lame en pixels (rétro) ; le reste de la lame en vectoriel lisse (moderne),
              avec une frontière irrégulière, comme si les pixels s'effritaient.
@@ -351,11 +353,17 @@
                 <path class="ep-or" d="M5 70h1v1H5zM38 71h1v1h-1zM22 73h1v1h-1z"/>
                 <path class="fleur-violette" d="M43 72h1v1h-1zM15 73h1v1h-1z"/>
             </g>
-            <!-- lierre qui remonte sur la lame et cache en partie la zone moderne -->
+            <!-- touffes de mousse au pied de la lame : posées sur le socle, elles restent quand l'épée part -->
+            <g shape-rendering="crispEdges">
+                <path class="mousse-sombre" d="M19 52h3v2h-3zM26 52h4v2h-4z"/>
+                <path class="mousse" d="M20 51h1v1h-1zM27 51h2v1h-2z"/>
+                <path class="mousse-claire" d="M28 50h1v1h-1z"/>
+            </g>
+            <!-- lierre enroulé autour de la lame : il cache en partie la zone moderne et disparaît avec l'épée -->
             <g class="lierre-epee" shape-rendering="crispEdges">
-                <path class="mousse-sombre" d="M19 52h3v2h-3zM26 52h4v2h-4zM19 53h1v1h-1zM20 52h1v1h-1zM21 51h1v1h-1zM22 50h2v1h-2zM24 49h1v1h-1zM25 48h1v1h-1zM26 47h2v1h-2zM28 46h1v1h-1zM20 44h1v1h-1zM21 43h1v1h-1zM22 42h2v1h-2zM24 41h1v1h-1zM25 40h1v1h-1z"/>
-                <path class="mousse" d="M20 51h1v1h-1zM27 51h2v1h-2zM20 49h2v1h-2zM26 45h2v1h-2zM29 46h1v1h-1zM19 43h1v2h-1zM23 40h2v1h-2z"/>
-                <path class="mousse-claire" d="M28 50h1v1h-1zM21 48h1v1h-1zM27 44h1v1h-1zM24 39h1v1h-1z"/>
+                <path class="mousse-sombre" d="M21 51h1v1h-1zM22 50h2v1h-2zM24 49h1v1h-1zM25 48h1v1h-1zM26 47h2v1h-2zM28 46h1v1h-1zM20 44h1v1h-1zM21 43h1v1h-1zM22 42h2v1h-2zM24 41h1v1h-1zM25 40h1v1h-1z"/>
+                <path class="mousse" d="M20 49h2v1h-2zM26 45h2v1h-2zM29 46h1v1h-1zM19 43h1v2h-1zM23 40h2v1h-2z"/>
+                <path class="mousse-claire" d="M21 48h1v1h-1zM27 44h1v1h-1zM24 39h1v1h-1z"/>
             </g>
         </svg>
         <a class="continuer" href="#home">Continuer ?</a>

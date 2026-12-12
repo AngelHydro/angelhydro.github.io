@@ -181,4 +181,58 @@ if (!calme && !admin) {
         }
     }, { passive: true });
 }
+
+// --- Épée de légende (bas de page) : maintenir Espace pour la retirer ---
+// Chaque quart de cœur perdu prend QUART_MS. Relâcher sur le dernier quart retire l'épée ;
+// relâcher avant recharge la barre ; tout perdre, c'est le game over.
+const epee = document.querySelector('.legende');
+if (epee && !admin) {
+    const QUARTS = 12, QUART_MS = 250;
+    const coeurs = [...document.querySelectorAll('.coeurs i')];
+    let visible = false, quarts = QUARTS, minuteur = null;
+
+    new IntersectionObserver(([entree]) => { visible = entree.isIntersecting; }).observe(epee);
+
+    function afficher() {
+        coeurs.forEach((c, k) => c.style.setProperty('--q', Math.max(0, Math.min(4, quarts - k * 4))));
+    }
+    function arreter() {
+        clearInterval(minuteur);
+        minuteur = null;
+        quarts = QUARTS;
+        afficher();
+        document.documentElement.classList.remove('epee-tiree');
+    }
+    function retirer() {
+        arreter();
+        document.documentElement.classList.add('epee-retiree');
+    }
+    function gameOver() {
+        arreter();
+    }
+    // Espace ne doit rien voler aux champs, boutons et liens (saisie, activation au clavier)
+    const interactif = (cible) => cible.closest?.('input, textarea, select, button, a, [contenteditable]');
+    const estEspace = (e) => e.code === 'Space' || e.key === ' ';
+
+    addEventListener('keydown', (e) => {
+        if (!estEspace(e) || interactif(e.target)) return;
+        if (minuteur) { e.preventDefault(); return; } // répétition automatique de la touche : on ignore
+        if (!visible || e.repeat || document.documentElement.classList.contains('epee-retiree')) return;
+        e.preventDefault(); // en bas de page, pas de défilement
+        quarts = QUARTS;
+        afficher();
+        document.documentElement.classList.add('epee-tiree');
+        minuteur = setInterval(() => {
+            quarts--;
+            afficher();
+            if (quarts === 0) gameOver();
+        }, QUART_MS);
+    });
+    addEventListener('keyup', (e) => {
+        if (!estEspace(e) || !minuteur) return;
+        if (quarts === 1) retirer(); else arreter();
+    });
+    addEventListener('blur', arreter); // touche relâchée hors de l'onglet : on repart de zéro
+    afficher();
+}
 }
