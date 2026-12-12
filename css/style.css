@@ -1565,6 +1565,11 @@ main > div > h2:hover {
     pointer-events: none;
     animation: eclat 0.45s steps(5) forwards;
 }
+/* version épée de légende : vol plus long, par paliers (créés par fx.js au retrait et quand on replante) */
+.px-eclat-grand {
+    animation-duration: 0.9s;
+    animation-timing-function: steps(9);
+}
 @keyframes eclat {
     to { transform: translate(var(--dx), var(--dy)); opacity: 0; }
 }
@@ -1574,7 +1579,7 @@ main > div > h2:hover {
     display: block;
     width: 120px;
     height: 200px;
-    margin: 10px auto 14px;
+    margin: 26px auto 14px; /* place pour l'invite au-dessus */
     overflow: visible; /* l'épée pourra sortir du cadre en se retirant */
     /* appui long au doigt : ni défilement, ni sélection, ni menu de l'image */
     touch-action: none;
@@ -1635,6 +1640,49 @@ main > div > h2:hover {
     opacity: 0;
     transition-duration: 0.4s;
 }
+/* Lumière du socle : elle respire au repos, grandit avec l'effort (--force, de 0 à 1, posé par fx.js)
+   et s'éteint quand l'épée, qui en est la source, quitte la pierre */
+.lueur-socle, .lueur-fente {
+    transform-box: view-box;
+    transform-origin: 24px 54px; /* la fente */
+    transition: opacity 0.5s ease, transform 0.25s ease-out;
+    animation: respire 3.2s ease-in-out infinite;
+}
+@keyframes respire {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 0.9; }
+}
+.epee-tiree :is(.lueur-socle, .lueur-fente) {
+    animation: none;
+    opacity: calc(0.75 + 0.25 * var(--force, 0));
+}
+.epee-tiree .lueur-socle {
+    transform: scale(calc(1 + 0.15 * var(--force, 0)), calc(1 + 0.7 * var(--force, 0)));
+}
+.epee-tiree .lueur-fente {
+    transform: scale(calc(1 + 0.5 * var(--force, 0)));
+}
+/* au retrait, la fente éclate et les rayons jaillissent, puis tout s'éteint : l'onde du saut part de là */
+.epee-retiree .lueur-fente {
+    animation: eclat-fente 0.9s ease-out forwards;
+}
+.epee-retiree .lueur-socle {
+    animation: eclat-rayons 0.9s ease-out forwards;
+}
+@keyframes eclat-fente {
+    0%   { opacity: 1; transform: scale(1.4); }
+    45%  { opacity: 1; transform: scale(2.6); }
+    100% { opacity: 0; transform: scale(3); }
+}
+@keyframes eclat-rayons {
+    0%   { opacity: 1; transform: scale(1.15, 1.7); }
+    45%  { opacity: 1; transform: scale(1.3, 2.4); }
+    100% { opacity: 0; transform: scale(1.3, 2.6); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lueur-socle, .lueur-fente { animation: none; opacity: 0.75; }
+}
+
 /* Replanter (A) : l'épée redescend et s'enfonce en accélérant dans la pierre (même transition, à l'envers) */
 
 /* Textes d'invite : version clavier par défaut, version tactile sur les écrans sans souris */
@@ -1647,7 +1695,7 @@ main > div > h2:hover {
 /* Invite de départ, au-dessus de l'épée : s'efface dès que les cœurs prennent la place, ou une fois l'épée retirée */
 .invite-retirer {
     position: relative;
-    top: -10px;
+    top: 6px;
     height: 0;
     margin: 0;
     font-family: 'Pixelify Sans';
@@ -1656,7 +1704,7 @@ main > div > h2:hover {
     color: var(--violet-clair);
     transition: opacity 0.2s ease;
 }
-:is(.epee-tiree, .epee-retiree) .invite-retirer {
+:is(.epee-tiree, .epee-retiree, .moderne, .saut) .invite-retirer {
     opacity: 0;
     visibility: hidden;
 }
@@ -1676,7 +1724,7 @@ main > div > h2:hover {
 /* Invite « A Replanter l'épée » : hauteur nulle, posée dans le vide laissé par la lame (pas de décalage) */
 .invite-replanter {
     position: relative;
-    top: 60px;
+    top: 76px;
     height: 0;
     margin: 0;
     font-family: 'Pixelify Sans';
@@ -1716,21 +1764,81 @@ main > div > h2:hover {
     .invite-replanter kbd { animation: none; }
 }
 
-/* Saut dans le temps : lumière qui jaillit du socle, envahit l'écran puis se dissipe (créée par fx.js) */
+/* Saut dans le temps (navigateurs avec View Transitions) : la nouvelle époque s'étend en cercle depuis la fente
+   du socle, en pixel art comme le reste du site. Le bord n'est pas fondu mais tramé, comme les fondus 8 bits :
+   juste derrière le front, un pixel sur deux est déjà neuf (damier), tout au bord un sur quatre.
+   L'onde avance par paliers (≈ 15 images/s) ; chaque élément y fait son arrivée quand le front le touche (fx.js). */
+@property --onde {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+html.saut::view-transition-old(root),
+html.saut::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+html.saut::view-transition-new(root) {
+    /* coeur neuf ∪ (damier ∩ disque intérieur) ∪ (un pixel sur quatre ∩ disque du front) — pixels de 6 px */
+    mask-image:
+        radial-gradient(circle at var(--saut-x) var(--saut-y), #000 calc(var(--onde) - 78px), transparent 0),
+        repeating-conic-gradient(#000 0 25%, transparent 0 50%),
+        radial-gradient(circle at var(--saut-x) var(--saut-y), #000 calc(var(--onde) - 36px), transparent 0),
+        conic-gradient(#000 25%, transparent 0),
+        radial-gradient(circle at var(--saut-x) var(--saut-y), #000 var(--onde), transparent 0);
+    mask-size: auto, 12px 12px, auto, 12px 12px, auto;
+    mask-composite: add, intersect, add, intersect, add;
+    animation: onde 1.9s steps(28) both;
+}
+@keyframes onde {
+    from { --onde: 0px; }
+    to   { --onde: 170vmax; }
+}
+/* L'anneau (créé par fx.js) court sur le front de l'onde, aux mêmes paliers : un liseré à bandes nettes
+   (or, blanc, bleu de la lame), suivi d'un sillage bleu tramé en damier. Sa propre couche de transition
+   le fait passer par-dessus les deux époques, et il s'y ajoute comme une lumière (screen). */
+.onde-lumiere {
+    position: fixed;
+    inset: 0;
+    z-index: 4500;
+    pointer-events: none;
+    view-transition-name: onde-lumiere;
+    background: radial-gradient(circle at var(--saut-x) var(--saut-y),
+        transparent calc(var(--onde) - 48px),
+        rgba(159, 243, 255, 0.3) calc(var(--onde) - 48px) calc(var(--onde) - 18px),
+        var(--or) calc(var(--onde) - 18px) calc(var(--onde) - 12px),
+        #FFFFFF calc(var(--onde) - 12px) calc(var(--onde) - 6px),
+        #9FF3FF calc(var(--onde) - 6px) var(--onde),
+        transparent var(--onde));
+    /* liseré plein ∪ (damier ∩ sillage) */
+    mask-image:
+        radial-gradient(circle at var(--saut-x) var(--saut-y), transparent calc(var(--onde) - 18px), #000 0 var(--onde), transparent 0),
+        repeating-conic-gradient(#000 0 25%, transparent 0 50%),
+        radial-gradient(circle at var(--saut-x) var(--saut-y), transparent calc(var(--onde) - 48px), #000 0 calc(var(--onde) - 18px), transparent 0);
+    mask-size: auto, 12px 12px, auto;
+    mask-composite: add, intersect, add;
+    animation: onde 1.9s steps(28) both;
+}
+html.saut::view-transition-new(onde-lumiere) {
+    animation: none;
+    mix-blend-mode: screen;
+}
+
+/* Saut dans le temps, version de secours : lumière qui jaillit du socle, envahit l'écran puis se dissipe (fx.js) */
 .saut-temps {
     position: fixed;
     inset: 0;
     z-index: 4500;
     pointer-events: none;
-    background: radial-gradient(circle at var(--x) var(--y), #FFFFFF 0, #DFFBFF 20%, rgba(159, 243, 255, 0.85) 45%, rgba(159, 243, 255, 0) 75%);
+    background: radial-gradient(circle at var(--saut-x) var(--saut-y), #FFFFFF 0, #DFFBFF 20%, rgba(159, 243, 255, 0.85) 45%, rgba(159, 243, 255, 0) 75%);
     animation: saut-temps 1.8s ease-in-out forwards;
 }
 @keyframes saut-temps {
-    0%   { opacity: 0; clip-path: circle(0 at var(--x) var(--y)); }
-    35%  { opacity: 1; clip-path: circle(150% at var(--x) var(--y)); background-color: rgba(255, 255, 255, 0); }
+    0%   { opacity: 0; clip-path: circle(0 at var(--saut-x) var(--saut-y)); }
+    35%  { opacity: 1; clip-path: circle(150% at var(--saut-x) var(--saut-y)); background-color: rgba(255, 255, 255, 0); }
     45%  { background-color: #FFFFFF; }
     55%  { opacity: 1; background-color: #FFFFFF; }
-    100% { opacity: 0; clip-path: circle(150% at var(--x) var(--y)); background-color: #FFFFFF; }
+    100% { opacity: 0; clip-path: circle(150% at var(--saut-x) var(--saut-y)); background-color: #FFFFFF; }
 }
 
 /* Écran « Game over » (créé par fx.js quand la barre de vie est vide) */
@@ -1942,16 +2050,6 @@ html.moderne .hud-barre {
 html.moderne .hud-barre span {
     border-radius: 999px;
     background: linear-gradient(90deg, var(--or-bord), var(--or) 60%, var(--or-carte));
-}
-
-/* Saut dans le temps : pendant 1,8 s, quand le flash blanc retombe (classe posée par fx.js), la page se remasterise sous les yeux.
-   Les coins s'arrondissent, les ombres pixel se fondent et les pixels des titres pivotent en losanges. */
-html.remaster :is(.project-card, .blog-card, .filter-btn, .contact-item, .contact-form, .about > p, .hero-cta a,
-    .project-link, .submit-btn, .nav-links a, .tag, .blog-date, .about-content img, .about-content2 img,
-    .form-group input, .form-group select, .form-group textarea, .hud, .hud-barre, .hud-barre span),
-html.remaster main > div > h2::before,
-html.remaster main > div > h2::after {
-    transition: border-radius 1.2s ease-in-out 0.4s, box-shadow 1.2s ease-in-out 0.4s, transform 1.2s ease-in-out 0.4s !important;
 }
 
 @media (max-width: 768px) {

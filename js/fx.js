@@ -196,6 +196,7 @@ if (epee && !admin) {
 
     function afficher() {
         coeurs.forEach((c, k) => c.style.setProperty('--q', Math.max(0, Math.min(4, quarts - k * 4))));
+        html.style.setProperty('--force', (QUARTS - quarts) / QUARTS); // la lumière du socle grandit quand les cœurs baissent
     }
     function arreter() {
         clearInterval(minuteur);
@@ -204,34 +205,105 @@ if (epee && !admin) {
         afficher();
         html.classList.remove('epee-tiree');
     }
-    // Saut dans le temps : la lumière jaillit de la fente du socle et couvre l'écran.
-    // Quand tout est blanc (800 ms), le site change d'époque ; « remaster » fait glisser coins et ombres
-    // vers le nouveau style pendant que la lumière retombe. Dans un sens comme dans l'autre.
+    // Ce qui « arrive » dans la nouvelle époque au moment où l'onde le touche
+    const ARRIVANTS = 'main > div > h2, .project-card, .blog-card, .filter-btn, .hero-cta a, .home-content img, .home-content h1, '
+        + '.about-content img, .about-content2 img, .about > p, .contact-item, .contact-form, .footer-content, .continuer, '
+        + '.logo, .nav-links a, .hud';
+    const ONDE_MS = 1900; // même durée que l'animation « onde » du CSS (rayon de 0 à 170vmax)
+    // Chaque élément visible joue sa petite arrivée quand le front de l'onde l'atteint (distance à la fente / vitesse).
+    // Web Animations : s'ajoute par-dessus les animations CSS des éléments sans les relancer.
+    function arrivees(versModerne, x, y) {
+        const vitesse = Math.max(innerWidth, innerHeight) * 1.7 / ONDE_MS; // px par ms
+        const hd = [
+            { opacity: 0, transform: 'translateY(16px) scale(0.97)', filter: 'brightness(1.4) blur(4px)' },
+            { opacity: 1, transform: 'none', filter: 'none' },
+        ];
+        const pixel = [ // allumage d'écran rétro : écrasé, éclat, petit rebond de pixels
+            { opacity: 0, transform: 'scaleY(0.1)', filter: 'brightness(3)' },
+            { opacity: 1, transform: 'translateY(-6px)', filter: 'brightness(1.6)', offset: 0.4 },
+            { transform: 'translateY(3px)', offset: 0.7 },
+            { opacity: 1, transform: 'none', filter: 'none' },
+        ];
+        document.querySelectorAll(ARRIVANTS).forEach((el) => {
+            const b = el.getBoundingClientRect();
+            if (b.bottom < 0 || b.top > innerHeight || !b.width) return; // seulement ce qu'on voit
+            const d = Math.hypot(b.left + b.width / 2 - x, b.top + b.height / 2 - y);
+            el.animate(versModerne ? hd : pixel, {
+                delay: d / vitesse,
+                duration: versModerne ? 700 : 480,
+                easing: versModerne ? 'cubic-bezier(0.16, 1, 0.3, 1)' : 'steps(6, end)',
+                fill: 'backwards', // avant l'arrivée, l'élément attend dans son état de départ
+            });
+        });
+    }
+    // Saut dans le temps, dans un sens comme dans l'autre : la nouvelle époque s'étend en cercle depuis
+    // la fente du socle (View Transitions), et chaque élément y arrive quand l'onde le touche.
+    // Sans View Transitions : flash blanc qui masque le changement.
     function sautDansLeTemps(versModerne) {
         enPause = true;
         if (calme) { html.classList.toggle('moderne', versModerne); enPause = false; return; }
         const r = epee.getBoundingClientRect();
+        const x = r.left + r.width / 2, y = r.top + r.height * 0.68; // la fente du socle
+        html.style.setProperty('--saut-x', x + 'px');
+        html.style.setProperty('--saut-y', y + 'px');
+        // Les deux époques n'ont pas tout à fait la même hauteur : on garde le socle à la même place à l'écran
+        const changer = () => {
+            const avant = epee.getBoundingClientRect().top;
+            html.classList.toggle('moderne', versModerne);
+            scrollBy({ top: epee.getBoundingClientRect().top - avant, behavior: 'instant' });
+        };
+        // anneau de lumière qui court sur le front de l'onde (affiché par-dessus la page pendant la transition)
+        const anneau = document.createElement('div');
+        anneau.className = 'onde-lumiere';
+        anneau.setAttribute('aria-hidden', 'true');
+        const finir = () => { html.classList.remove('saut'); anneau.remove(); enPause = false; };
+        if (document.startViewTransition) {
+            html.classList.add('saut');
+            document.startViewTransition(() => { changer(); document.body.append(anneau); arrivees(versModerne, x, y); })
+                .finished.finally(() => setTimeout(finir, 600));
+            return;
+        }
         const lumiere = document.createElement('div');
         lumiere.className = 'saut-temps';
         lumiere.setAttribute('aria-hidden', 'true');
-        lumiere.style.setProperty('--x', r.left + r.width / 2 + 'px');
-        lumiere.style.setProperty('--y', r.top + r.height * 0.68 + 'px'); // la fente du socle
         document.body.append(lumiere);
-        setTimeout(() => { html.classList.add('remaster'); html.classList.toggle('moderne', versModerne); }, 800);
+        setTimeout(changer, 800);
         setTimeout(() => lumiere.remove(), 1800);
-        setTimeout(() => { html.classList.remove('remaster'); enPause = false; }, 2600);
+        setTimeout(finir, 1800);
+    }
+    // Éclats de pixels qui jaillissent de la fente en éventail vers le haut (même effet que le clic, en plus grand)
+    function eclats() {
+        if (calme) return;
+        const r = epee.getBoundingClientRect();
+        const x = r.left + r.width / 2, y = r.top + r.height * 0.68;
+        const TEINTES = ['#FFFFFF', '#9FF3FF', '#EBC06A', '#E6FDFF'];
+        for (let k = 0; k < 24; k++) {
+            const px = document.createElement('i');
+            const angle = -Math.PI * (0.1 + 0.8 * Math.random()); // entre 18° et 162° au-dessus de l'horizontale
+            const dist = 50 + Math.random() * 110;
+            px.className = 'px-eclat px-eclat-grand';
+            px.style.left = x + (Math.random() - 0.5) * 30 + 'px';
+            px.style.top = y + 'px';
+            px.style.background = TEINTES[k % TEINTES.length];
+            px.style.setProperty('--dx', Math.round(Math.cos(angle) * dist / 6) * 6 + 'px'); // calé sur une grille de 6 px
+            px.style.setProperty('--dy', Math.round(Math.sin(angle) * dist / 6) * 6 + 'px');
+            px.addEventListener('animationend', () => px.remove());
+            document.body.append(px);
+        }
     }
     // Épée retirée : saut vers le site moderne
     function retirer() {
         arreter();
+        enPause = true;
+        eclats();
         html.classList.add('epee-retiree');
-        sautDansLeTemps(true);
+        setTimeout(() => sautDansLeTemps(true), calme ? 0 : 800); // l'épée sort, la fente éclate, puis l'onde part
     }
     // A : l'épée redescend dans le socle, puis saut retour vers le site rétro
     function replanter() {
         enPause = true;
         html.classList.remove('epee-retiree');
-        setTimeout(() => sautDansLeTemps(false), calme ? 0 : 900); // le temps que la lame s'enfonce
+        setTimeout(() => { eclats(); sautDansLeTemps(false); }, calme ? 0 : 900); // la lame touche le fond : éclats, puis l'onde
     }
     // Plus de cœur : écran « Game over », puis retour à l'écran titre (l'accueil)
     function gameOver() {
