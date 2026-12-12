@@ -1630,6 +1630,50 @@ main > div > h2:hover {
     opacity: 0;
     transition-duration: 0.4s;
 }
+/* Replanter (A) : l'épée redescend et s'enfonce en accélérant dans la pierre (même transition, à l'envers) */
+
+/* Invite « A Replanter l'épée » : hauteur nulle, posée dans le vide laissé par la lame (pas de décalage) */
+.invite-replanter {
+    position: relative;
+    top: 60px;
+    height: 0;
+    margin: 0;
+    font-family: 'Pixelify Sans';
+    font-size: 15px;
+    line-height: 1;
+    color: var(--violet-clair);
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.3s ease, visibility 0s 0.3s;
+}
+.epee-retiree .invite-replanter {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 0.6s ease 1.8s; /* après le saut dans le temps */
+}
+/* le A dessiné comme une touche de clavier : carré, tranche foncée dessous pour le relief */
+.invite-replanter kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 30px;
+    height: 30px;
+    margin: 0 6px 3px;
+    vertical-align: middle;
+    border: 1px solid var(--or-bord);
+    border-radius: 7px;
+    font-family: 'Bitcount' !important;
+    font-size: 17px;
+    color: var(--texte-fonce);
+    background: linear-gradient(180deg, var(--or-carte), var(--or));
+    box-shadow: 0 3px 0 var(--or-bord), 0 6px 12px rgba(10, 6, 18, 0.5);
+    animation: invite 1.6s ease-in-out infinite;
+}
+@keyframes invite {
+    50% { transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .invite-replanter kbd { animation: none; }
+}
 
 /* Saut dans le temps : lumière qui jaillit du socle, envahit l'écran puis se dissipe (créée par fx.js) */
 .saut-temps {
