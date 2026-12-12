@@ -181,18 +181,4 @@ if (!calme && !admin) {
         }
     }, { passive: true });
 }
-
-// --- Code Konami (↑ ↑ ↓ ↓ ← → ← → B A) : mode arcade ---
-const KONAMI = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
-let rang = 0;
-addEventListener('keydown', (e) => {
-    const touche = (e.key || '').toLowerCase(); // l'auto-remplissage de Chrome envoie des touches sans nom
-    rang = touche === KONAMI[rang] ? rang + 1 : (touche === KONAMI[0] ? 1 : 0);
-    if (rang < KONAMI.length) return;
-    rang = 0;
-    const on = document.documentElement.classList.toggle('arcade');
-    if (typeof showNotification === 'function') {
-        showNotification(on ? 'Code Konami : mode arcade activé ! +30 vies' : 'Mode arcade désactivé', 'success');
-    }
-});
 }
