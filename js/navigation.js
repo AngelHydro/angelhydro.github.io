@@ -106,7 +106,7 @@ filterButtons.forEach(button => {
     });
 });
 
-// Système d'animations au scroll UNIFIÉ
+// Apparition des éléments au défilement
 const observerOptions = {
     threshold: 0.1,
     rootMargin: '0px 0px -50px 0px'
@@ -119,7 +119,6 @@ const scrollObserver = new IntersectionObserver((entries) => {
         }
     });
 }, observerOptions);
-
 
 // Observer tous les éléments avec des classes d'animation
 document.addEventListener('DOMContentLoaded', () => {
