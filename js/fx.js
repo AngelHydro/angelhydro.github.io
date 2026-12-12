@@ -189,7 +189,7 @@ const epee = document.querySelector('.legende');
 if (epee && !admin) {
     const QUARTS = 12, QUART_MS = 250;
     const coeurs = [...document.querySelectorAll('.coeurs i')];
-    let visible = false, quarts = QUARTS, minuteur = null;
+    let visible = false, quarts = QUARTS, minuteur = null, enPause = false;
 
     new IntersectionObserver(([entree]) => { visible = entree.isIntersecting; }).observe(epee);
 
@@ -207,8 +207,20 @@ if (epee && !admin) {
         arreter();
         document.documentElement.classList.add('epee-retiree');
     }
+    // Plus de cœur : écran « Game over », puis retour à l'écran titre (l'accueil)
     function gameOver() {
         arreter();
+        enPause = true;
+        const ecran = document.createElement('div');
+        ecran.className = 'game-over';
+        ecran.setAttribute('role', 'alert'); // annoncé par les lecteurs d'écran
+        ecran.innerHTML = '<p class="game-over-titre">Game over</p><p class="game-over-suite">Retour à l’écran titre…</p>';
+        document.body.append(ecran);
+        setTimeout(() => {
+            document.getElementById('home').scrollIntoView({ behavior: 'instant' });
+            ecran.remove();
+            enPause = false;
+        }, 2500);
     }
     // Espace ne doit rien voler aux champs, boutons et liens (saisie, activation au clavier)
     const interactif = (cible) => cible.closest?.('input, textarea, select, button, a, [contenteditable]');
@@ -217,7 +229,7 @@ if (epee && !admin) {
     addEventListener('keydown', (e) => {
         if (!estEspace(e) || interactif(e.target)) return;
         if (minuteur) { e.preventDefault(); return; } // répétition automatique de la touche : on ignore
-        if (!visible || e.repeat || document.documentElement.classList.contains('epee-retiree')) return;
+        if (!visible || e.repeat || enPause || document.documentElement.classList.contains('epee-retiree')) return;
         e.preventDefault(); // en bas de page, pas de défilement
         quarts = QUARTS;
         afficher();

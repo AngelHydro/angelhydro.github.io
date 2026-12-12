@@ -1608,6 +1608,35 @@ main > div > h2:hover {
     visibility: hidden;
 }
 
+/* Écran « Game over » (créé par fx.js quand la barre de vie est vide) */
+.game-over {
+    position: fixed;
+    inset: 0;
+    z-index: 4000; /* sous les lignes de balayage de l'écran CRT */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: rgba(18, 10, 28, 0.94);
+    animation: allumage 0.6s steps(6) both;
+}
+.game-over-titre {
+    font-family: 'Bitcount';
+    font-size: 72px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #E0303A;
+    text-shadow: 4px 4px 0 var(--texte-fonce);
+}
+.game-over-suite {
+    color: var(--violet-clair);
+    animation: curseur 1s steps(1) infinite;
+}
+@media (max-width: 768px) {
+    .game-over-titre { font-size: 44px; }
+}
+
 /* Pied de page : « Continuer ? » pour remonter */
 .continuer {
     display: inline-block;
