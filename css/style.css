@@ -1628,17 +1628,42 @@ main > div > h2:hover {
 @keyframes tremble {
     50% { transform: translateX(0.5px); }
 }
-/* Retrait : l'épée s'élève et s'efface, le lierre qui l'entourait s'efface aussi */
-.epee, .lierre-epee {
+/* Retrait : l'épée s'élève et s'efface */
+.epee {
     transition: transform 0.9s ease-in, opacity 0.9s ease-in;
 }
 .epee-retiree .epee {
     transform: translateY(-40px);
     opacity: 0;
 }
+/* Lierre : il repousse le long de la lame, du pied vers la garde, une fois l'épée replantée
+   (l'animation change de nom avec .epee-retiree, donc elle rejoue à chaque replantation) */
+.lierre-epee {
+    animation: repousse 0.6s steps(6) 0.9s both;
+}
+@keyframes repousse {
+    from { clip-path: inset(100% 0 0 0); }
+    to { clip-path: inset(0); }
+}
+/* Au retrait, la lame l'arrache : il tombe en morceaux, image par image */
 .epee-retiree .lierre-epee {
     opacity: 0;
-    transition-duration: 0.4s;
+    animation: arrache 0.45s steps(3) both;
+}
+@keyframes arrache {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translateY(9px); }
+}
+/* Au repos, les feuilles claires frissonnent (deux images, comme une animation d'attente) */
+.lierre-epee .mousse-claire {
+    animation: frisson 3.2s steps(1) infinite;
+}
+@keyframes frisson {
+    85% { transform: translateX(-1px); }
+}
+/* Pendant l'effort, il tremble avec la lame */
+.epee-tiree .lierre-epee path {
+    animation: tremble 0.12s steps(2) infinite;
 }
 /* Lumière du socle : elle respire au repos, grandit avec l'effort (--force, de 0 à 1, posé par fx.js)
    et s'éteint quand l'épée, qui en est la source, quitte la pierre */
