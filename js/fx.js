@@ -1,7 +1,9 @@
 // Effets « jeu rétro » : purement décoratifs.
 // Coupés si le visiteur demande moins d'animations, et en mode administrateur
 // (rien n'est ajouté dans les zones modifiables, pour ne pas finir dans la sauvegarde).
-// Tout est dans un bloc pour ne pas entrer en conflit avec les noms de navigation.js.
+// Tout est dans un bloc pour ne pas entrer en conflit avec les noms de navigation.js
+// (en mode strict, les fonctions déclarées dans le bloc y restent au lieu de devenir globales).
+'use strict';
 {
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const admin = new URLSearchParams(location.search).has('admin');
@@ -174,22 +176,25 @@ if (!calme && !admin && survol) {
     });
 }
 
+// Un pixel qui jaillit de (x, y) dans la direction angle, sur distance px calée sur une grille, puis disparaît
+function eclat(classe, x, y, angle, distance, grille, teinte) {
+    const px = document.createElement('i');
+    px.className = classe;
+    px.style.left = x + 'px';
+    px.style.top = y + 'px';
+    px.style.background = teinte;
+    px.style.setProperty('--dx', Math.round(Math.cos(angle) * distance / grille) * grille + 'px');
+    px.style.setProperty('--dy', Math.round(Math.sin(angle) * distance / grille) * grille + 'px');
+    setTimeout(() => px.remove(), 1000); // après l'animation (0,9 s au plus), même si elle est coupée en cours de visite
+    document.body.append(px);
+}
+
 // --- Clic : petite explosion de pixels ---
 if (!calme && !admin) {
     const TEINTES = ['#EBC06A', '#C0B2D8', '#FFFFFF', '#E0AC45'];
     addEventListener('pointerdown', (e) => {
         for (let k = 0; k < 8; k++) {
-            const px = document.createElement('i');
-            const angle = k / 8 * Math.PI * 2 + Math.random() * 0.4;
-            const dist = 28 + Math.random() * 22;
-            px.className = 'px-eclat';
-            px.style.left = e.clientX + 'px';
-            px.style.top = e.clientY + 'px';
-            px.style.background = TEINTES[k % TEINTES.length];
-            px.style.setProperty('--dx', Math.round(Math.cos(angle) * dist / 4) * 4 + 'px');
-            px.style.setProperty('--dy', Math.round(Math.sin(angle) * dist / 4) * 4 + 'px');
-            px.addEventListener('animationend', () => px.remove());
-            document.body.append(px);
+            eclat('px-eclat', e.clientX, e.clientY, k / 8 * Math.PI * 2 + Math.random() * 0.4, 28 + Math.random() * 22, 4, TEINTES[k % TEINTES.length]);
         }
     }, { passive: true });
 }
@@ -205,6 +210,7 @@ if (epee && !admin) {
     let visible = false, quarts = QUARTS, minuteur = null, enPause = false;
 
     new IntersectionObserver(([entree]) => { visible = entree.isIntersecting; }).observe(epee);
+    const fente = () => { const r = epee.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.68]; }; // à l'écran
 
     function afficher() {
         coeurs.forEach((c, k) => c.style.setProperty('--q', Math.max(0, Math.min(4, quarts - k * 4))));
@@ -256,8 +262,7 @@ if (epee && !admin) {
         enPause = true;
         annonce.textContent = versModerne ? 'L’épée est retirée : le site passe en version moderne.' : 'L’épée est replantée : retour au site rétro.';
         if (calme) { html.classList.toggle('moderne', versModerne); enPause = false; return; }
-        const r = epee.getBoundingClientRect();
-        const x = r.left + r.width / 2, y = r.top + r.height * 0.68; // la fente du socle
+        const [x, y] = fente();
         html.style.setProperty('--saut-x', x + 'px');
         html.style.setProperty('--saut-y', y + 'px');
         // Les deux époques n'ont pas tout à fait la même hauteur : on garde le socle à la même place à l'écran
@@ -282,27 +287,16 @@ if (epee && !admin) {
         lumiere.setAttribute('aria-hidden', 'true');
         document.body.append(lumiere);
         setTimeout(changer, 800);
-        setTimeout(() => lumiere.remove(), 1800);
-        setTimeout(finir, 1800);
+        setTimeout(() => { lumiere.remove(); finir(); }, 1800);
     }
     // Éclats de pixels qui jaillissent de la fente en éventail vers le haut (même effet que le clic, en plus grand)
     function eclats() {
         if (calme) return;
-        const r = epee.getBoundingClientRect();
-        const x = r.left + r.width / 2, y = r.top + r.height * 0.68;
+        const [x, y] = fente();
         const TEINTES = ['#FFFFFF', '#9FF3FF', '#EBC06A', '#E6FDFF'];
         for (let k = 0; k < 24; k++) {
-            const px = document.createElement('i');
-            const angle = -Math.PI * (0.1 + 0.8 * Math.random()); // entre 18° et 162° au-dessus de l'horizontale
-            const dist = 50 + Math.random() * 110;
-            px.className = 'px-eclat px-eclat-grand';
-            px.style.left = x + (Math.random() - 0.5) * 30 + 'px';
-            px.style.top = y + 'px';
-            px.style.background = TEINTES[k % TEINTES.length];
-            px.style.setProperty('--dx', Math.round(Math.cos(angle) * dist / 6) * 6 + 'px'); // calé sur une grille de 6 px
-            px.style.setProperty('--dy', Math.round(Math.sin(angle) * dist / 6) * 6 + 'px');
-            px.addEventListener('animationend', () => px.remove());
-            document.body.append(px);
+            // en éventail, entre 18° et 162° au-dessus de l'horizontale, sur une grille de 6 px
+            eclat('px-eclat px-eclat-grand', x + (Math.random() - 0.5) * 30, y, -Math.PI * (0.1 + 0.8 * Math.random()), 50 + Math.random() * 110, 6, TEINTES[k % TEINTES.length]);
         }
     }
     // Épée retirée : saut vers le site moderne
