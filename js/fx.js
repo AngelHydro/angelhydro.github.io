@@ -92,7 +92,7 @@ if (ciel) {
     function onde(e, forcer) {
         const r = ciel.getBoundingClientRect();
         const p = { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() };
-        if (survol) { cible = p; if (!souris) souris = { x: p.x, y: p.y }; }
+        if (survol) { cible = p; if (!souris || presence < 0.05) souris = { x: p.x, y: p.y }; } // halo éteint : il renaît sous le pointeur
         // les ondes suivent la distance parcourue (sillage régulier), pas le temps
         if (forcer || !dernier || Math.hypot(p.x - dernier.x, p.y - dernier.y) > ECART_ONDES && p.t - dernier.t > 45) {
             ondes.push(p); dernier = p; if (ondes.length > 16) ondes.shift();
