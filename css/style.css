@@ -1564,12 +1564,6 @@ main > div > h2:hover {
     content: '▲ ';
 }
 
-/* Code Konami : mode arcade (couleurs inversées façon néon) */
-html.arcade main,
-html.arcade footer {
-    filter: hue-rotate(160deg) saturate(1.5);
-}
-
 @media (max-width: 768px) {
     .hero-term { font-size: 15px; }
     .press-start { display: none; } /* la barre de navigation du bas joue déjà ce rôle */
