@@ -203,9 +203,23 @@ if (epee && !admin) {
         afficher();
         document.documentElement.classList.remove('epee-tiree');
     }
+    // Épée retirée : lumière qui jaillit du socle (saut dans le temps), et le site devient moderne
     function retirer() {
         arreter();
-        document.documentElement.classList.add('epee-retiree');
+        const html = document.documentElement;
+        html.classList.add('epee-retiree');
+        if (calme) { html.classList.add('moderne'); return; }
+        const r = epee.getBoundingClientRect();
+        const lumiere = document.createElement('div');
+        lumiere.className = 'saut-temps';
+        lumiere.setAttribute('aria-hidden', 'true');
+        lumiere.style.setProperty('--x', r.left + r.width / 2 + 'px');
+        lumiere.style.setProperty('--y', r.top + r.height * 0.68 + 'px'); // la fente du socle
+        document.body.append(lumiere);
+        // pendant que l'écran est tout blanc ; « remaster » laisse les coins et les ombres glisser vers le nouveau style
+        setTimeout(() => html.classList.add('moderne', 'remaster'), 800);
+        setTimeout(() => html.classList.remove('remaster'), 2600);
+        setTimeout(() => lumiere.remove(), 1800);
     }
     // Plus de cœur : écran « Game over », puis retour à l'écran titre (l'accueil)
     function gameOver() {
