@@ -189,6 +189,7 @@ const epee = document.querySelector('.legende');
 if (epee && !admin) {
     const QUARTS = 12, QUART_MS = 250;
     const coeurs = [...document.querySelectorAll('.coeurs i')];
+    const html = document.documentElement;
     let visible = false, quarts = QUARTS, minuteur = null, enPause = false;
 
     new IntersectionObserver(([entree]) => { visible = entree.isIntersecting; }).observe(epee);
@@ -201,14 +202,14 @@ if (epee && !admin) {
         minuteur = null;
         quarts = QUARTS;
         afficher();
-        document.documentElement.classList.remove('epee-tiree');
+        html.classList.remove('epee-tiree');
     }
-    // Épée retirée : lumière qui jaillit du socle (saut dans le temps), et le site devient moderne
-    function retirer() {
-        arreter();
-        const html = document.documentElement;
-        html.classList.add('epee-retiree');
-        if (calme) { html.classList.add('moderne'); return; }
+    // Saut dans le temps : la lumière jaillit de la fente du socle et couvre l'écran.
+    // Quand tout est blanc (800 ms), le site change d'époque ; « remaster » fait glisser coins et ombres
+    // vers le nouveau style pendant que la lumière retombe. Dans un sens comme dans l'autre.
+    function sautDansLeTemps(versModerne) {
+        enPause = true;
+        if (calme) { html.classList.toggle('moderne', versModerne); enPause = false; return; }
         const r = epee.getBoundingClientRect();
         const lumiere = document.createElement('div');
         lumiere.className = 'saut-temps';
@@ -216,10 +217,21 @@ if (epee && !admin) {
         lumiere.style.setProperty('--x', r.left + r.width / 2 + 'px');
         lumiere.style.setProperty('--y', r.top + r.height * 0.68 + 'px'); // la fente du socle
         document.body.append(lumiere);
-        // pendant que l'écran est tout blanc ; « remaster » laisse les coins et les ombres glisser vers le nouveau style
-        setTimeout(() => html.classList.add('moderne', 'remaster'), 800);
-        setTimeout(() => html.classList.remove('remaster'), 2600);
+        setTimeout(() => { html.classList.add('remaster'); html.classList.toggle('moderne', versModerne); }, 800);
         setTimeout(() => lumiere.remove(), 1800);
+        setTimeout(() => { html.classList.remove('remaster'); enPause = false; }, 2600);
+    }
+    // Épée retirée : saut vers le site moderne
+    function retirer() {
+        arreter();
+        html.classList.add('epee-retiree');
+        sautDansLeTemps(true);
+    }
+    // A : l'épée redescend dans le socle, puis saut retour vers le site rétro
+    function replanter() {
+        enPause = true;
+        html.classList.remove('epee-retiree');
+        setTimeout(() => sautDansLeTemps(false), calme ? 0 : 900); // le temps que la lame s'enfonce
     }
     // Plus de cœur : écran « Game over », puis retour à l'écran titre (l'accueil)
     function gameOver() {
@@ -243,11 +255,11 @@ if (epee && !admin) {
     addEventListener('keydown', (e) => {
         if (!estEspace(e) || interactif(e.target)) return;
         if (minuteur) { e.preventDefault(); return; } // répétition automatique de la touche : on ignore
-        if (!visible || e.repeat || enPause || document.documentElement.classList.contains('epee-retiree')) return;
+        if (!visible || e.repeat || enPause || html.classList.contains('epee-retiree')) return;
         e.preventDefault(); // en bas de page, pas de défilement
         quarts = QUARTS;
         afficher();
-        document.documentElement.classList.add('epee-tiree');
+        html.classList.add('epee-tiree');
         minuteur = setInterval(() => {
             quarts--;
             afficher();
@@ -257,6 +269,12 @@ if (epee && !admin) {
     addEventListener('keyup', (e) => {
         if (!estEspace(e) || !minuteur) return;
         if (quarts === 1) retirer(); else arreter();
+    });
+    // A (la lettre tapée, donc aussi en AZERTY ; sans Ctrl/Cmd/Alt pour laisser « tout sélectionner ») replante l'épée
+    addEventListener('keydown', (e) => {
+        if (e.key?.toLowerCase() !== 'a' || e.ctrlKey || e.metaKey || e.altKey || e.repeat || interactif(e.target)) return;
+        if (!visible || enPause || !html.classList.contains('epee-retiree')) return;
+        replanter();
     });
     addEventListener('blur', arreter); // touche relâchée hors de l'onglet : on repart de zéro
     afficher();
