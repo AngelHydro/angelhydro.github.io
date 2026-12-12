@@ -194,6 +194,9 @@ img {
 .skip-link:focus {
     top: 0;
 }
+.skip-link:hover {
+    color: var(--texte-fonce); /* sinon a:hover le passe en blanc sur l'or (contraste 1,7:1) */
+}
 main:focus {
     outline: none;
 }
@@ -1551,6 +1554,26 @@ main > div > h2:hover {
     to { transform: translate(var(--dx), var(--dy)); opacity: 0; }
 }
 
+/* Pied de page : épée de légende dans son socle (easter egg, voir fx.js) */
+.legende {
+    display: block;
+    width: 120px;
+    height: 200px;
+    margin: 10px auto 14px;
+    overflow: visible; /* l'épée pourra sortir du cadre en se retirant */
+}
+/* Socle et végétation : aplats pixel (les couleurs de l'épée sont dans le SVG) */
+.ep-or { fill: var(--or); }
+.ep-sombre { fill: var(--texte-fonce); }
+.socle { fill: #6E6878; }
+.socle-clair { fill: #9A93A6; }
+.socle-ombre { fill: #45404F; }
+.mousse-sombre { fill: #2F5D34; }
+.mousse { fill: #4E8A3E; }
+.mousse-claire { fill: #8CC65A; }
+.fleur-violette { fill: var(--violet-clair); }
+.racine { fill: #6B4A2E; }
+
 /* Pied de page : « Continuer ? » pour remonter */
 .continuer {
     display: inline-block;
@@ -1570,4 +1593,5 @@ main > div > h2:hover {
     .about::after, .portfolio::after, .contact::after, .blog::after { top: 26px; font-size: 12px; }
     .hud { right: 8px; font-size: 11px; gap: 6px; padding: 4px 8px; }
     .hud-barre { width: 70px; }
+    .legende { width: 84px; height: 140px; }
 }
