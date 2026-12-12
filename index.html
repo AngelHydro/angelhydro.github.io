@@ -263,6 +263,101 @@
 
     </main>
     <footer>
+        <!-- Épée de légende dans son socle (easter egg, piloté par fx.js).
+             Épée : manche, garde et haut de la lame en pixels (rétro) ; le reste de la lame en vectoriel lisse (moderne),
+             avec une frontière irrégulière, comme si les pixels s'effritaient.
+             Socle et végétation : 100 % pixel, couleurs en aplat. -->
+        <svg class="legende" viewBox="0 0 48 80" aria-hidden="true">
+            <defs>
+                <path id="lame-moderne" d="M22 19h4v4l2 2v45l-4 6l-4-6V25l2-2z"/>
+                <clipPath id="lame-decoupe"><use href="#lame-moderne"/></clipPath>
+                <linearGradient id="lame-biseau" x1="0" x2="1">
+                    <stop offset="0" stop-color="#FFFFFF"/>
+                    <stop offset="0.25" stop-color="#E2FAFD"/>
+                    <stop offset="0.5" stop-color="#A6E6EE"/>
+                    <stop offset="0.5" stop-color="#74C6D3"/>
+                    <stop offset="1" stop-color="#3F8E9C"/>
+                </linearGradient>
+                <linearGradient id="lame-brillance" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0.35" stop-color="#FFFFFF" stop-opacity="0"/>
+                    <stop offset="0.6" stop-color="#FFFFFF" stop-opacity="0.35"/>
+                    <stop offset="0.8" stop-color="#FFFFFF" stop-opacity="0"/>
+                </linearGradient>
+                <filter id="lueur" x="-100%" y="-20%" width="300%" height="140%"><feGaussianBlur stdDeviation="2.6"/></filter>
+                <filter id="lueur-proche" x="-50%" y="-10%" width="200%" height="120%"><feGaussianBlur stdDeviation="0.8"/></filter>
+                <!-- étincelle à 4 branches courbes -->
+                <path id="etincelle" d="M0-1.4Q0.2-0.2 1.4 0Q0.2 0.2 0 1.4Q-0.2 0.2-1.4 0Q-0.2-0.2 0-1.4z"/>
+            </defs>
+            <g class="epee">
+                <!-- partie moderne : biseau lisse, arêtes fines et reflet -->
+                <use href="#lame-moderne" fill="#9FF3FF" opacity="0.55" filter="url(#lueur)"/>
+                <use href="#lame-moderne" fill="#E6FFFF" opacity="0.9" filter="url(#lueur-proche)"/>
+                <use href="#lame-moderne" fill="url(#lame-biseau)"/>
+                <use href="#lame-moderne" fill="url(#lame-brillance)"/>
+                <g clip-path="url(#lame-decoupe)" fill="none" stroke-width="0.25" stroke-linecap="round">
+                    <path d="M24 25v46" stroke="#FFFFFF" stroke-opacity="0.7"/>
+                    <path d="M20.9 26v43.7l3.1 4.6" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="0.35"/>
+                    <path d="M27.1 26v43.7l-3.1 4.6" stroke="#2F5560" stroke-opacity="0.6"/>
+                    <path d="M20 48l8-6v2.5l-8 6z" fill="#FFFFFF" fill-opacity="0.4" stroke="none"/>
+                    <path d="M20 52.5l8-6v0.8l-8 6z" fill="#FFFFFF" fill-opacity="0.25" stroke="none"/>
+                </g>
+                <g fill="#FFFFFF">
+                    <use href="#etincelle" transform="translate(16.5 41) scale(0.9)" opacity="0.9"/>
+                    <use href="#etincelle" transform="translate(31.5 37) scale(0.7)" opacity="0.7"/>
+                    <use href="#etincelle" transform="translate(32 47.5) scale(1.1)" opacity="0.85"/>
+                    <use href="#etincelle" transform="translate(17 50) scale(0.6)" opacity="0.6"/>
+                    <circle cx="30" cy="43" r="0.35" opacity="0.8"/>
+                    <circle cx="18" cy="45.5" r="0.3" opacity="0.7"/>
+                </g>
+                <!-- partie rétro : palette 8 bits (3 couleurs), tramage et contour de sprite ;
+                     les colonnes s'arrêtent à des hauteurs différentes -->
+                <g shape-rendering="crispEdges">
+                    <path fill="#1E1A24" d="M21 22h1v1h-1zM20 23h1v1h-1zM19 24h1v13h-1zM26 22h1v1h-1zM27 23h1v1h-1zM28 24h1v9h-1z"/>
+                    <path fill="#E8F8FA" d="M20 24h1v13h-1zM21 23h1v1h-1zM21 25h1v1h-1zM21 27h1v1h-1zM21 29h1v1h-1zM21 31h1v1h-1zM21 33h1v1h-1zM21 40h1v1h-1z"/>
+                    <path fill="#7FB8C4" d="M21 24h1v1h-1zM21 26h1v1h-1zM21 28h1v1h-1zM21 30h1v1h-1zM21 32h1v1h-1zM22 19h1v19h-1zM23 19h1v1h-1zM23 21h1v1h-1zM23 23h1v1h-1zM23 25h1v1h-1zM23 27h1v1h-1zM23 29h1v1h-1zM23 31h1v1h-1zM23 34h1v1h-1zM22 40h1v1h-1z"/>
+                    <path fill="#3E6E7A" d="M23 20h1v1h-1zM23 22h1v1h-1zM23 24h1v1h-1zM23 26h1v1h-1zM23 28h1v1h-1zM23 30h1v1h-1zM24 19h1v17h-1zM25 19h1v12h-1zM25 33h1v1h-1zM26 23h1v12h-1zM26 38h1v1h-1zM27 24h1v9h-1zM27 35h1v1h-1z"/>
+                    <!-- bagues dorées sous la garde -->
+                    <path fill="#EBC06A" d="M21 19h1v2h-1zM26 19h1v2h-1z"/>
+                    <!-- garde : coupe centrale et ailes d'oiseau inclinées (attache basse, bout extérieur haut),
+                         3 plumes à 45° séparées par des vides, la plus extérieure est la plus longue -->
+                    <path fill="#4453C4" d="M14 10h2v1h-2zM32 10h2v1h-2zM13 11h4v1h-4zM21 11h6v1h-6zM31 11h4v1h-4zM12 12h2v1h-2zM15 12h3v1h-3zM20 12h8v1h-8zM30 12h3v1h-3zM34 12h2v1h-2zM12 13h1v1h-1zM14 13h5v1h-5zM20 13h8v1h-8zM29 13h5v1h-5zM35 13h1v1h-1zM13 14h3v1h-3zM17 14h14v1h-14zM32 14h3v1h-3zM12 15h3v1h-3zM18 15h12v1h-12zM33 15h3v1h-3zM12 16h2v1h-2zM20 16h8v1h-8zM34 16h2v1h-2zM21 17h6v1h-6zM22 18h4v1h-4zM23 19h2v1h-2z"/>
+                    <path fill="#7F8EF0" d="M14 10h2v1h-2zM32 10h2v1h-2zM13 11h1v1h-1zM16 11h1v1h-1zM21 11h6v1h-6zM31 11h1v1h-1zM34 11h1v1h-1zM12 12h1v1h-1zM17 12h1v1h-1zM20 12h1v1h-1zM30 12h1v1h-1zM35 12h1v1h-1zM18 13h1v1h-1zM20 13h1v1h-1zM29 13h1v1h-1zM19 14h1v1h-1zM28 14h1v1h-1zM19 15h1v1h-1z"/>
+                    <path fill="#232A70" d="M15 12h1v1h-1zM27 12h1v1h-1zM32 12h1v1h-1zM14 13h1v1h-1zM27 13h1v1h-1zM33 13h1v1h-1zM13 14h1v1h-1zM17 14h1v1h-1zM28 14h1v1h-1zM30 14h1v1h-1zM34 14h1v1h-1zM18 15h2v1h-2zM28 15h2v1h-2zM12 16h2v1h-2zM27 16h1v1h-1zM34 16h2v1h-2zM26 17h1v1h-1zM25 18h1v1h-1zM24 19h1v1h-1z"/>
+                    <!-- gemme en losange -->
+                    <path fill="#FFE680" d="M23 14h2v1h-2zM22 15h2v1h-2z"/>
+                    <path fill="#F59A2A" d="M24 15h2v1h-2zM22 16h2v1h-2z"/>
+                    <path fill="#C46E12" d="M24 16h2v1h-2zM23 17h2v1h-2z"/>
+                    <!-- poignée à croisillons -->
+                    <path fill="#1F5C3A" d="M22 5h4v1h-4zM22 6h4v1h-4zM22 7h4v1h-4zM22 8h4v1h-4zM22 9h4v1h-4zM22 10h4v1h-4z"/>
+                    <path fill="#4FA36B" d="M22 5h1v1h-1zM25 5h1v1h-1zM23 6h2v1h-2zM22 7h1v1h-1zM25 7h1v1h-1zM23 8h2v1h-2zM22 9h1v1h-1zM25 9h1v1h-1zM23 10h2v1h-2z"/>
+                    <!-- pommeau -->
+                    <path fill="#4453C4" d="M23 0h2v1h-2zM22 1h4v1h-4zM21 2h6v1h-6zM21 3h6v1h-6zM22 4h4v1h-4z"/>
+                    <path fill="#7F8EF0" d="M23 0h1v1h-1zM22 1h1v1h-1zM21 2h1v1h-1zM21 3h1v1h-1z"/>
+                    <path fill="#232A70" d="M25 1h1v1h-1zM26 2h1v1h-1zM26 3h1v1h-1zM25 4h1v1h-1z"/>
+                </g>
+            </g>
+            <!-- socle de pierre, 100 % pixel -->
+            <g shape-rendering="crispEdges">
+                <path class="socle" d="M10 54h28v6H10zM6 60h36v7H6zM2 67h44v9H2z"/>
+                <path class="socle-clair" d="M10 54h28v1H10zM6 60h36v1H6zM2 67h44v1H2z"/>
+                <path class="socle-ombre" d="M10 59h28v1H10zM6 66h36v1H6zM2 75h44v1H2zM14 62h1v2h-1zM15 64h1v1h-1zM34 69h1v3h-1zM33 72h1v1h-1zM28 56h1v2h-1z"/>
+                <path class="ep-sombre" d="M20 54h8v1h-8z"/>
+                <path class="ep-or" d="M23 62h2v1h-2zM22 63h1v2h-1zM25 63h1v2h-1zM23 65h2v1h-2zM12 71h3v1h-3zM33 71h3v1h-3z"/>
+                <!-- végétation : mousse, lierre, herbe, fleurs, racines -->
+                <path class="racine" d="M1 74h2v1H1zM0 75h1v1H0zM45 74h2v1h-2zM47 75h1v1h-1z"/>
+                <path class="mousse-sombre" d="M10 53h4v2h-4zM31 53h7v1h-7zM6 59h5v2H6zM35 59h7v1h-7zM2 66h6v2H2zM39 66h7v2h-7zM10 55h1v3h-1zM41 61h1v3h-1zM2 68h1v4H2zM7 61h1v5H7zM6 66h1v4H6zM5 70h1v4H5zM40 68h1v6h-1zM0 76h48v4H0z"/>
+                <path class="mousse" d="M11 52h2v1h-2zM33 52h3v1h-3zM7 58h3v1H7zM37 58h3v1h-3zM3 65h3v1H3zM41 65h3v1h-3zM16 53h2v1h-2zM26 59h3v1h-3zM0 75h3v1H0zM9 75h4v1H9zM20 75h6v1h-6zM34 75h5v1h-5zM44 75h4v1h-4zM1 72h1v4H1zM4 73h1v3H4zM12 73h1v3h-1zM15 74h1v2h-1zM17 74h1v2h-1zM27 73h1v3h-1zM31 74h1v2h-1zM37 72h1v4h-1zM43 73h1v3h-1zM46 72h1v4h-1z"/>
+                <path class="mousse-claire" d="M12 52h1v1h-1zM34 52h1v1h-1zM8 58h1v1H8zM38 58h1v1h-1zM4 65h1v1H4zM42 65h1v1h-1zM8 62h1v1H8zM6 64h1v1H6zM4 68h2v1H4zM6 71h1v1H6zM41 69h1v1h-1zM39 71h1v1h-1zM2 74h1v2H2zM5 71h1v5H5zM13 75h1v1h-1zM22 74h1v2h-1zM29 75h1v1h-1zM38 74h1v2h-1zM45 74h1v2h-1z"/>
+                <path class="ep-or" d="M5 70h1v1H5zM38 71h1v1h-1zM22 73h1v1h-1z"/>
+                <path class="fleur-violette" d="M43 72h1v1h-1zM15 73h1v1h-1z"/>
+            </g>
+            <!-- lierre qui remonte sur la lame et cache en partie la zone moderne -->
+            <g class="lierre-epee" shape-rendering="crispEdges">
+                <path class="mousse-sombre" d="M19 52h3v2h-3zM26 52h4v2h-4zM19 53h1v1h-1zM20 52h1v1h-1zM21 51h1v1h-1zM22 50h2v1h-2zM24 49h1v1h-1zM25 48h1v1h-1zM26 47h2v1h-2zM28 46h1v1h-1zM20 44h1v1h-1zM21 43h1v1h-1zM22 42h2v1h-2zM24 41h1v1h-1zM25 40h1v1h-1z"/>
+                <path class="mousse" d="M20 51h1v1h-1zM27 51h2v1h-2zM20 49h2v1h-2zM26 45h2v1h-2zM29 46h1v1h-1zM19 43h1v2h-1zM23 40h2v1h-2z"/>
+                <path class="mousse-claire" d="M28 50h1v1h-1zM21 48h1v1h-1zM27 44h1v1h-1zM24 39h1v1h-1z"/>
+            </g>
+        </svg>
         <a class="continuer" href="#home">Continuer ?</a>
         <div class="footer-content">
             <span>Angel SANCHEZ</span>
