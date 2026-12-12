@@ -264,9 +264,11 @@
     </main>
     <footer>
         <!-- Barre de vie : 3 cœurs qui se vident quart par quart quand on maintient Espace près de l'épée (fx.js) -->
+        <!-- Invite de départ (rétro) : texte clavier ou tactile selon l'appareil (CSS) -->
+        <p class="invite-retirer"><span class="si-clavier">Maintenez <kbd>Espace</kbd> pour retirer l’épée</span><span class="si-tactile">Maintenez l’épée appuyée pour la retirer</span></p>
         <div class="coeurs" aria-hidden="true"><i></i><i></i><i></i></div>
         <!-- Invite affichée quand l'épée est retirée : A la replante (fx.js) -->
-        <p class="invite-replanter">Appuyez sur <kbd>A</kbd> pour replanter l’épée</p>
+        <p class="invite-replanter"><span class="si-clavier">Appuyez sur <kbd>A</kbd> pour replanter l’épée</span><span class="si-tactile">Touchez le socle pour replanter l’épée</span></p>
         <!-- Épée de légende dans son socle (easter egg, piloté par fx.js).
              Épée : manche, garde et haut de la lame en pixels (rétro) ; le reste de la lame en vectoriel lisse (moderne),
              avec une frontière irrégulière, comme si les pixels s'effritaient.

@@ -836,7 +836,7 @@ footer {
     padding: 15px 15px;
     background-color: var(--violet-nav);
 }
-footer span {
+.footer-content span {
     font-family: 'Pixelify Sans';
     font-size: 20px;
     color: white;
@@ -1157,7 +1157,7 @@ p a { text-decoration: underline; text-underline-offset: 3px; }
     footer {
         padding-left: 5px; padding-right: 5px; /* réduit l'espace latéral */
     }
-    footer span:nth-child(2), footer span:nth-child(3), footer span:nth-child(4), footer span:nth-child(5), footer span:nth-child(6),footer span:nth-child(7) {
+    .footer-content span:nth-child(2), .footer-content span:nth-child(3), .footer-content span:nth-child(4), .footer-content span:nth-child(5), .footer-content span:nth-child(6),.footer-content span:nth-child(7) {
         display: none; /* caché en responsive */
     }
 }
@@ -1576,6 +1576,11 @@ main > div > h2:hover {
     height: 200px;
     margin: 10px auto 14px;
     overflow: visible; /* l'épée pourra sortir du cadre en se retirant */
+    /* appui long au doigt : ni défilement, ni sélection, ni menu de l'image */
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
 }
 /* Socle et végétation : aplats pixel (les couleurs de l'épée sont dans le SVG) */
 .ep-or { fill: var(--or); }
@@ -1631,6 +1636,42 @@ main > div > h2:hover {
     transition-duration: 0.4s;
 }
 /* Replanter (A) : l'épée redescend et s'enfonce en accélérant dans la pierre (même transition, à l'envers) */
+
+/* Textes d'invite : version clavier par défaut, version tactile sur les écrans sans souris */
+.si-tactile { display: none; }
+@media (hover: none) and (pointer: coarse) {
+    .si-clavier { display: none; }
+    .si-tactile { display: inline; }
+}
+
+/* Invite de départ, au-dessus de l'épée : s'efface dès que les cœurs prennent la place, ou une fois l'épée retirée */
+.invite-retirer {
+    position: relative;
+    top: -10px;
+    height: 0;
+    margin: 0;
+    font-family: 'Pixelify Sans';
+    font-size: 15px;
+    line-height: 1;
+    color: var(--violet-clair);
+    transition: opacity 0.2s ease;
+}
+:is(.epee-tiree, .epee-retiree) .invite-retirer {
+    opacity: 0;
+    visibility: hidden;
+}
+/* la touche Espace en pixel, comme les boutons du rétro */
+.invite-retirer kbd {
+    display: inline-block;
+    margin: 0 4px;
+    padding: 4px 8px;
+    border: 2px solid var(--texte-fonce);
+    font-family: 'Bitcount';
+    font-size: 14px;
+    color: var(--texte-fonce);
+    background: var(--or);
+    box-shadow: 3px 3px 0 var(--or-bord-fonce);
+}
 
 /* Invite « A Replanter l'épée » : hauteur nulle, posée dans le vide laissé par la lame (pas de décalage) */
 .invite-replanter {

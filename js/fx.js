@@ -252,11 +252,8 @@ if (epee && !admin) {
     const interactif = (cible) => cible.closest?.('input, textarea, select, button, a, [contenteditable]');
     const estEspace = (e) => e.code === 'Space' || e.key === ' ';
 
-    addEventListener('keydown', (e) => {
-        if (!estEspace(e) || interactif(e.target)) return;
-        if (minuteur) { e.preventDefault(); return; } // répétition automatique de la touche : on ignore
-        if (!visible || e.repeat || enPause || html.classList.contains('epee-retiree')) return;
-        e.preventDefault(); // en bas de page, pas de défilement
+    // On commence à tirer : les cœurs apparaissent et se vident quart par quart
+    function tirer() {
         quarts = QUARTS;
         afficher();
         html.classList.add('epee-tiree');
@@ -265,11 +262,34 @@ if (epee && !admin) {
             afficher();
             if (quarts === 0) gameOver();
         }, QUART_MS);
+    }
+    // On lâche : sur le dernier quart l'épée vient, sinon on repart de zéro
+    function lacher() {
+        if (quarts === 1) retirer(); else arreter();
+    }
+
+    // Clavier : Espace maintenu
+    addEventListener('keydown', (e) => {
+        if (!estEspace(e) || interactif(e.target)) return;
+        if (minuteur) { e.preventDefault(); return; } // répétition automatique de la touche : on ignore
+        if (!visible || e.repeat || enPause || html.classList.contains('epee-retiree')) return;
+        e.preventDefault(); // en bas de page, pas de défilement
+        tirer();
     });
     addEventListener('keyup', (e) => {
-        if (!estEspace(e) || !minuteur) return;
-        if (quarts === 1) retirer(); else arreter();
+        if (estEspace(e) && minuteur) lacher();
     });
+    // Tactile (et souris) : appui maintenu sur l'épée pour la retirer, appui sur le socle vide pour la replanter
+    epee.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || enPause || minuteur) return;
+        if (html.classList.contains('epee-retiree')) { replanter(); return; }
+        e.preventDefault();
+        epee.setPointerCapture(e.pointerId); // le doigt peut glisser un peu sans tout annuler
+        tirer();
+    });
+    epee.addEventListener('pointerup', () => { if (minuteur) lacher(); });
+    epee.addEventListener('pointercancel', arreter);
+    epee.addEventListener('contextmenu', (e) => e.preventDefault()); // pas de menu sur appui long
     // A (la lettre tapée, donc aussi en AZERTY ; sans Ctrl/Cmd/Alt pour laisser « tout sélectionner ») replante l'épée
     addEventListener('keydown', (e) => {
         if (e.key?.toLowerCase() !== 'a' || e.ctrlKey || e.metaKey || e.altKey || e.repeat || interactif(e.target)) return;
