@@ -308,8 +308,7 @@ nav {
 
 /* A propos : texte à gauche, photos à droite, conclusion en encadré */
 .about {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 320px;
+    display: grid; /* colonnes : voir « colonne de texte limitée » plus bas */
     column-gap: 60px;
     row-gap: 25px;
     background-color: var(--violet);
@@ -666,7 +665,7 @@ nav {
     font-size: 16px;
     transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease; /* effets de survol uniquement */
     box-sizing: border-box;
-    cursor: pointer;
+    cursor: text;
 }
 .form-group input:focus,
 .form-group select:focus,
@@ -679,6 +678,7 @@ nav {
     color: #E2DEE8; /* 4,9:1 sur le fond du champ */
 }
 .form-group select {
+    cursor: pointer;
     color: #fffbe6;
     border: 2px solid var(--or);
     font-weight: 600;
@@ -1706,9 +1706,8 @@ main > div > h2:hover {
 }
 @media (prefers-reduced-motion: reduce) {
     .lueur-socle, .lueur-fente { animation: none; opacity: 0.75; }
+    .epee-retiree :is(.lueur-socle, .lueur-fente) { opacity: 0; } /* sans animation, rien d'autre ne l'éteint */
 }
-
-/* Replanter (A) : l'épée redescend et s'enfonce en accélérant dans la pierre (même transition, à l'envers) */
 
 /* Textes d'invite : version clavier par défaut, version tactile sur les écrans sans souris */
 .si-tactile { display: none; }
@@ -2055,7 +2054,7 @@ html.moderne .about-content2 img {
     box-shadow: 8px 8px 0 var(--or), 8px 14px 26px -6px rgba(10, 6, 18, 0.55);
     transition: opacity 0.6s ease, transform 0.6s ease, rotate 0.5s var(--ease), box-shadow 0.4s var(--ease);
 }
-html.moderne .about-content2 img:hover {
+html.moderne :is(.about-content, .about-content2) img:hover {
     box-shadow: 12px 12px 0 var(--or), 12px 20px 32px -6px rgba(10, 6, 18, 0.55);
 }
 
