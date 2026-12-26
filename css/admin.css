@@ -1,3 +1,8 @@
+#admin,
+#jeton {
+    --a-violet: #5b3f96;
+    --a-encre: #241733;
+}
 /* ---------- mode administrateur ---------- */
 .admin {
     --pan: 440px;
@@ -13,7 +18,7 @@
     display: flex;
     flex-direction: column;
     background: #f6f2fa;
-    color: #241733;
+    color: var(--a-encre);
     font:
         16px/1.45 Manrope,
         sans-serif;
@@ -36,7 +41,7 @@
     border: 0;
     background: none;
     padding: 8px 0;
-    color: #5b3f96;
+    color: var(--a-violet);
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 4px;
@@ -56,7 +61,7 @@
     border-bottom: 3px solid transparent;
 }
 .a-onglets [aria-selected='true'] {
-    color: #241733;
+    color: var(--a-encre);
     border-color: #c2912f;
 }
 .a-corps {
@@ -91,7 +96,7 @@
     height: 40px;
     object-fit: contain;
     image-rendering: pixelated;
-    background: #2b1d40;
+    background: var(--m);
     border-radius: 6px;
     padding: 4px;
 }
@@ -101,12 +106,12 @@
     border: 0;
     border-radius: 8px;
     background: none;
-    color: #5b3f96;
+    color: var(--a-violet);
     display: grid;
     place-items: center;
 }
 .a-ic:hover {
-    background: #e9e0f4;
+    background: var(--l2);
 }
 .a-ic:disabled {
     opacity: 0.25;
@@ -120,7 +125,7 @@
     font-weight: 400;
     display: block;
 }
-#admin :is(input:not([type='checkbox']):not([type='file']):not([type='radio']), textarea) {
+#admin :is(input, textarea):where(:not([type='checkbox'], [type='file'], [type='radio'], [type='range'])) {
     display: block;
     width: 100%;
     margin-top: 5px;
@@ -129,12 +134,12 @@
     border-radius: 8px;
     background: #fff;
     font-size: 16px;
-    color: #241733;
+    color: var(--a-encre);
     font-weight: 400;
     resize: vertical;
 }
 #admin :focus-visible {
-    outline-color: #5b3f96;
+    outline-color: var(--a-violet);
 }
 .a-obj {
     border: 0;
@@ -150,8 +155,8 @@
     flex-wrap: wrap;
     gap: 8px;
 }
-.a-obj label {
-    margin: 0 !important;
+#admin .a-obj label {
+    margin: 0;
     cursor: pointer;
 }
 .a-obj input {
@@ -165,14 +170,14 @@
     padding: 8px;
     object-fit: contain;
     image-rendering: pixelated;
-    background: #2b1d40;
+    background: var(--m);
     border-radius: 8px;
 }
 .a-obj input:checked + img {
     box-shadow: 0 0 0 3px #c2912f;
 }
 .a-obj input:focus-visible + img {
-    outline: 3px solid #5b3f96;
+    outline: 3px solid var(--a-violet);
     outline-offset: 3px;
 }
 #admin .a-case {
@@ -184,7 +189,7 @@
 .a-case input {
     width: 22px;
     height: 22px;
-    accent-color: #5b3f96;
+    accent-color: var(--a-violet);
 }
 .a-btn {
     border: 0;
@@ -193,10 +198,10 @@
     min-height: 46px;
     font-weight: 700;
     background: #e4d9f1;
-    color: #241733;
+    color: var(--a-encre);
 }
 .a-btn.fort {
-    background: #5b3f96;
+    background: var(--a-violet);
     color: #fff;
 }
 .a-btn:disabled {
@@ -245,10 +250,10 @@
     height: 54px;
     object-fit: cover;
     border-radius: 8px;
-    background: #2b1d40;
+    background: var(--m);
 }
-.a-img input {
-    margin: 0 !important;
+#admin .a-img input {
+    margin: 0;
 }
 #admin .a-suppr {
     color: #a3242f;
@@ -282,7 +287,7 @@
 .a-vues canvas {
     height: 150px;
     border-radius: 8px;
-    background: #1b1229;
+    background: var(--n);
 }
 .a-vues canvas:first-child {
     image-rendering: pixelated;
@@ -290,10 +295,8 @@
 .a-photo input[type='range'] {
     display: block;
     width: 100%;
-    accent-color: #5b3f96;
-    padding: 0 !important;
-    border: 0 !important;
-    background: none !important;
+    accent-color: var(--a-violet);
+    margin: 5px 0 0;
 }
 /* jeton GitHub */
 #jeton {
@@ -302,7 +305,7 @@
     border-radius: 16px;
     padding: 26px;
     background: #f6f2fa;
-    color: #241733;
+    color: var(--a-encre);
     font:
         16px/1.5 Manrope,
         sans-serif;
@@ -317,7 +320,7 @@
     margin-bottom: 12px;
 }
 #jeton a {
-    color: #5b3f96;
+    color: var(--a-violet);
 }
 #jeton label {
     font-weight: 600;
@@ -331,7 +334,7 @@
     border-radius: 8px;
     background: #fff;
     font-size: 16px;
-    color: #241733;
+    color: var(--a-encre);
 }
 #jeton div {
     display: flex;

@@ -3,7 +3,6 @@
 // La photo d'origine n'est jamais envoyée : seul ce dessin est enregistré.
 'use strict';
 const Photos = {
-    BAYER: [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5],
     REGLAGES: { zoom: 1, x: 50, y: 40, clair: 50, fond: true },
 
     // l'image recadrée au format demandé, en niveaux de gris, avec un masque : 1 sur la personne, 0 sur le fond
@@ -149,8 +148,7 @@ const Photos = {
         const pixels = reduire(44, 50)
             .map((l, i) => {
                 if (l < 0) return 3;
-                const s = (this.BAYER[(((i / 44) | 0) % 4) * 4 + ((i % 44) % 4)] + 0.5) / 16;
-                return Math.min(4, Math.floor(l * 4 + s));
+                return Math.min(4, Math.floor(l * 4 + Monde.seuil(i % 44, (i / 44) | 0)));
             })
             .join('');
         return { pixels, points };
@@ -162,14 +160,14 @@ const Photos = {
         if (sorte === 'pixels') {
             toile.width = 44;
             toile.height = 50;
-            [...pixels].forEach((t, i) => {
-                c.fillStyle = ['#5A3B1E', '#94691F', '#C2912F', '#EBC06A', '#F8DC9A'][t];
-                c.fillRect(i % 44, (i / 44) | 0, 1, 1);
-            });
+            const im = c.createImageData(44, 50),
+                d = new Uint32Array(im.data.buffer);
+            [...pixels].forEach((t, i) => (d[i] = Monde.TONS[t]));
+            c.putImageData(im, 0, 0);
         } else {
             toile.width = 58 * 6;
             toile.height = 62 * 6;
-            c.fillStyle = '#EBC06A';
+            c.fillStyle = Points.OR;
             [...points].forEach((p, i) => {
                 const t = (parseInt(p, 36) / 4) * 0.78;
                 c.fillRect((i % 58) * 6 + 3 - t / 2, ((i / 58) | 0) * 6 + 3 - t / 2, t, t);

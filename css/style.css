@@ -35,6 +35,8 @@
     --focus: #7fe0a8;
     --e: 4px;
     --pan: 0px;
+    --marge: clamp(16px, 5.3vw, 84px);
+    --cadre: 0 -4px 0 var(--l), 0 4px 0 var(--l), -4px 0 0 var(--l), 4px 0 0 var(--l), inset 0 0 0 4px var(--n), inset 0 0 0 6px var(--v);
     color-scheme: dark;
 }
 * {
@@ -169,6 +171,7 @@ kbd {
     position: fixed;
     inset: 0 0 0 var(--pan);
     overflow: hidden;
+    container-type: inline-size;
 }
 #retro .barre {
     text-shadow:
@@ -214,9 +217,6 @@ kbd {
     font-size: clamp(58px, 10.4cqw, 150px);
     color: var(--or);
     text-shadow: 0.045em 0.045em 0 var(--orf);
-}
-#couche {
-    container-type: inline-size;
 }
 .titre h1 span {
     display: block;
@@ -287,13 +287,7 @@ kbd {
     translate: 0 -50%;
     padding: 26px 30px 28px;
     background: rgba(27, 18, 41, 0.93);
-    box-shadow:
-        0 -4px 0 var(--l),
-        0 4px 0 var(--l),
-        -4px 0 0 var(--l),
-        4px 0 0 var(--l),
-        inset 0 0 0 4px var(--n),
-        inset 0 0 0 6px var(--v);
+    box-shadow: var(--cadre);
     clip-path: inset(50% -6px);
     visibility: hidden;
     transition:
@@ -618,7 +612,6 @@ kbd {
 .epee-tiree .lueur-fente {
     transform: scale(calc(1 + 0.5 * var(--force, 0)));
 }
-.retro .epee-retiree .lueur-fente,
 .retro.epee-retiree .lueur-fente {
     animation: eclat-fente 0.9s ease-out forwards;
 }
@@ -736,7 +729,6 @@ kbd {
         0 0 0 4px var(--l),
         inset 0 0 0 6px var(--n),
         inset 0 0 0 8px var(--v);
-    transform-origin: var(--ox, 50%) var(--oy, 50%);
     animation: sortir 0.38s steps(8) both;
 }
 @keyframes sortir {
@@ -749,11 +741,23 @@ kbd {
         opacity: 1;
     }
 }
+/* noms distincts : une animation déjà finie ne se rejoue pas à l'envers */
+@keyframes rentrer {
+    to {
+        transform: translate(var(--tx, 0), var(--ty, 0)) scale(0.06);
+        opacity: 0.4;
+    }
+}
+@keyframes devoiler {
+    to {
+        opacity: 0;
+    }
+}
 .fermeture .cadre {
-    animation: sortir 0.26s steps(6) reverse both;
+    animation: rentrer 0.26s steps(6) both;
 }
 .fermeture::backdrop {
-    animation: voile 0.26s steps(4) reverse both;
+    animation: devoiler 0.26s steps(4) both;
 }
 .fermer {
     position: absolute;
@@ -889,7 +893,7 @@ kbd {
     background: linear-gradient(var(--or), var(--or)) 0 82%/0 2px no-repeat;
     transition: background-size 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-#moderne .barre nav a:is(:hover, .ici) {
+#moderne .barre nav a:hover {
     background-size: 100% 2px;
 }
 #moderne main {
@@ -947,6 +951,7 @@ kbd {
     border: 0;
     background: none;
     border-radius: 40px;
+    cursor: pointer;
 }
 .heros {
     display: grid;
@@ -979,10 +984,10 @@ kbd {
     gap: clamp(24px, 4vh, 50px) clamp(24px, 6cqw, 110px);
     align-items: center;
 }
-.deux .large {
+:is(.deux, .projet) .large {
     grid-column: 1/-1;
 }
-.deux .scene {
+:is(.deux, .projet) .scene {
     max-width: 56vh;
 }
 .recit p {
@@ -1030,12 +1035,6 @@ kbd {
     gap: clamp(20px, 4vh, 50px) clamp(24px, 6cqw, 110px);
     align-items: center;
 }
-.projet .large {
-    grid-column: 1/-1;
-}
-.projet .scene {
-    max-width: 56vh;
-}
 .projet .suite {
     grid-column: 1/-1;
     display: grid;
@@ -1069,7 +1068,7 @@ kbd {
     width: 100%;
     height: min(76vh, 56cqw);
     border-radius: 22px;
-    background: #2b1d40;
+    background: var(--m);
 }
 .v-bas {
     display: flex;
@@ -1096,7 +1095,7 @@ kbd {
     border: 0;
     border-radius: 10px;
     overflow: hidden;
-    background: #e9e0f4;
+    background: var(--l2);
     opacity: 0.55;
     transition: opacity 0.2s;
 }
@@ -1119,9 +1118,6 @@ kbd {
 }
 .rev.vu {
     clip-path: inset(-6px -6px -10px -6px);
-}
-.secret {
-    cursor: pointer;
 }
 #moderne .etiquettes {
     font-size: 15px;
@@ -1187,17 +1183,15 @@ kbd {
     margin-top: 14px;
 }
 .fin {
+    --s: min(92cqw, 70vh, max(300px, 100vh - 270px));
     display: grid;
-    align-items: center !important;
+    align-items: center;
     grid-template-columns: 1fr;
     text-align: center;
     justify-items: center;
     gap: 20px;
     padding-top: 120px;
     align-content: center;
-}
-.fin {
-    --s: min(92cqw, 70vh, max(300px, 100vh - 270px));
 }
 .fin .scene {
     grid-area: 1/1;
@@ -1281,6 +1275,7 @@ html.saut.retour::view-transition-new(root) {
     inset: 0;
     z-index: 4002;
     pointer-events: none;
+    view-transition-name: passage;
 }
 #passage canvas {
     position: absolute;
@@ -1320,9 +1315,6 @@ html.saut.retour::view-transition-new(root) {
     80% {
         margin-top: 4px;
     }
-}
-#passage {
-    view-transition-name: passage;
 }
 html::view-transition-group(passage),
 html::view-transition-new(passage) {
@@ -1387,29 +1379,17 @@ html::view-transition-old(passage) {
     font-size: 16px;
 }
 .etroit .marque {
-    font-size: 18px !important;
+    font-size: 0 !important;
+}
+.etroit .marque::before {
+    content: 'Angel';
+    font-size: 18px;
 }
 .etroit #moderne .barre {
     background: linear-gradient(var(--n) 60%, transparent);
 }
-.etroit #moderne .marque {
-    font-size: 0 !important;
-}
-.etroit #moderne .marque::before,
-.etroit #retro .marque::before {
-    content: 'Angel';
-    font-size: 18px;
-}
-.etroit #retro .marque {
-    font-size: 0 !important;
-}
 .etroit #retro {
     font-size: 17px;
-}
-.etroit #retro .barre nav a::before {
-    left: -11px;
-    border-width: 4px;
-    border-left-width: 6px;
 }
 .etroit .titre {
     top: 12%;
@@ -1503,7 +1483,6 @@ html::view-transition-old(passage) {
 }
 .etroit :is(.deux, .projet) .scene {
     max-width: min(80cqw, 42vh);
-    order: 0;
 }
 .etroit .large {
     order: -1;
@@ -1541,9 +1520,6 @@ html::view-transition-old(passage) {
     gap: 12px;
 }
 /* finitions */
-:root {
-    --marge: clamp(16px, 5.3vw, 84px);
-}
 #moderne .barre {
     padding-inline: clamp(20px, 5cqw, 90px);
 }
@@ -1574,13 +1550,7 @@ html:not(.etroit) .legende-texte::before {
     inset: 0;
     z-index: -1;
     background: rgba(27, 18, 41, 0.93);
-    box-shadow:
-        0 -4px 0 var(--l),
-        0 4px 0 var(--l),
-        -4px 0 0 var(--l),
-        4px 0 0 var(--l),
-        inset 0 0 0 4px var(--n),
-        inset 0 0 0 6px var(--v);
+    box-shadow: var(--cadre);
     clip-path: inset(50% -6px);
     transition: clip-path 0.3s steps(6);
 }

@@ -3,6 +3,8 @@
 const $ = (s, r = document) => r.querySelector(s),
     $$ = (s, r = document) => [...r.querySelectorAll(s)],
     html = document.documentElement;
+const doux = u => (u < 0.5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2),
+    borner = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const lienSur = u => (/^https?:\/\//i.test(u || '') ? u : ''); // seules les adresses web sont acceptées
@@ -25,7 +27,7 @@ const retro = () => html.classList.contains('retro');
 const htmlProjets = tout =>
     projets()
         .map((p, i) => {
-            const suite = recit(p, 'div', tout),
+            const suite = recit(p, tout),
                 scene = `<div class="scene" data-fig="${esc(p.objet)}"></div>`,
                 lien = lienSur(p.lien);
             return `<section class="page projet" data-p="${i}"><h2 class="large">${esc(p.nom)}</h2>${i % 2 ? scene : ''}<div class="texte"><p class="grand">${esc(p.texte)}</p>${htmlTags(p)}${lien ? `<a class="plein" href="${esc(lien)}" target="_blank" rel="noopener">${esc(p.bouton || 'Voir le projet')}</a>` : ''}</div>${i % 2 ? '' : scene}${captures(p)}${suite ? `<div class="suite">${suite}</div>` : ''}</section>`;
@@ -75,13 +77,13 @@ const RECIT = [
     ['obstacle', 'Ce qui a coincé'],
     ['abandon', 'L’idée abandonnée'],
 ];
-const recit = (p, tag, tout) =>
+const recit = (p, tout) =>
     RECIT.filter(([k]) => p[k] || tout)
-        .map(([k, n]) => `<${tag}><h4>${n}</h4><p${p[k] ? '' : ' class="vide"'}>${esc(p[k]) || 'Vide : cette partie reste cachée sur le site.'}</p></${tag}>`)
+        .map(([k, n]) => `<div><h4>${n}</h4><p${p[k] ? '' : ' class="vide"'}>${esc(p[k]) || 'Vide : cette partie reste cachée sur le site.'}</p></div>`)
         .join('');
 const captures = p =>
     p.images.length
-        ? `<div class="vitrine" data-v="${DATA.projets.indexOf(p)}"><canvas role="img"></canvas><div class="v-bas"><p class="v-leg"></p>${p.images.length > 1 ? `<div class="v-mini">${p.images.map((m, i) => `<button data-im="${i}" aria-label="Image ${i + 1} : ${esc(m.alt)}"><img src="${esc(adresse(m.src))}" alt=""></button>`).join('')}</div>` : ''}</div></div>`
+        ? `<div class="vitrine" data-v="${DATA.projets.indexOf(p)}"><canvas role="img"></canvas><div class="v-bas"><p class="v-leg"></p>${p.images.length > 1 ? `<div class="v-mini">${p.images.map((m, i) => `<button data-im="${i}" aria-label="Image ${i + 1} : ${esc(m.alt)}"><img src="${esc(adresse(m.src))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}</div></div>`
         : '';
 // L'image se développe du gros pixel au net, comme le site passe du rétro au moderne
 const PALIERS = [56, 40, 28, 20, 14, 9, 6, 4, 2, 1];
@@ -185,7 +187,14 @@ function vitrines(racine) {
             };
             im.src = adresse(p.images[n].src);
         };
-        v.redessiner = () => i >= 0 && v.montrer(i, true);
+        // la toile est recomposée quand sa taille à l'écran change, pas quand elle est cachée
+        let vue = '';
+        new ResizeObserver(() => {
+            const taille = cv.clientWidth + 'x' + cv.clientHeight;
+            if (!cv.clientWidth || taille === vue) return;
+            vue = taille;
+            if (i >= 0) v.montrer(i, true);
+        }).observe(cv);
         v.addEventListener('click', e => {
             const b = e.target.closest('[data-im]');
             if (b) v.montrer(+b.dataset.im);
@@ -212,7 +221,7 @@ Monde.largeur = Points.largeur = largeur;
 function placer() {
     if (!Monde.pret) return;
     const e = Monde.ech,
-        { H, F } = Monde;
+        { H } = Monde;
     html.style.setProperty('--e', e + 'px');
     $$('.piece').forEach(p => {
         p.style.top = Monde.Y(+p.dataset.k) * e + 'px';
@@ -240,14 +249,14 @@ function placer() {
 function mesurer() {
     html.classList.toggle('etroit', largeur() < 760);
     const k = Monde.pret && retro() ? scrollY / Monde.ech / (Monde.H + Monde.F) : null;
-    Monde.taille();
-    Points.taille();
-    setTimeout(() => $$('#moderne .vitrine').forEach(v => v.redessiner && v.redessiner()));
+    // l'époque cachée est remesurée quand on y revient (epoque)
+    if (retro()) Monde.taille();
+    else Points.taille();
     $$('.large').forEach(h => {
         if ($('.ligne', h)) h.textContent = h.getAttribute('aria-label');
     });
     preparerTitres();
-    placer();
+    if (retro()) placer();
     if (k !== null) {
         scrollTo(0, k * (Monde.H + Monde.F) * Monde.ech);
         Monde.cam = scrollY / Monde.ech;
@@ -257,7 +266,18 @@ function mesurer() {
 // ---------- caméra et boucle ----------
 // le contour de ce qui est écrit : une boîte par ligne de texte et par bouton, une boîte par lettre de titre (hampes et jambages compris)
 const mesureur = document.createElement('canvas').getContext('2d');
-let metre = null;
+let metre = {};
+// encre d'une lettre au-dessus et au-dessous de la ligne, et place de la ligne dans sa boîte, pour un corps de 1
+const mesure = c =>
+    (metre[c] ||= (() => {
+        mesureur.font = '750 100px Anybody';
+        const m = mesureur.measureText(c);
+        return {
+            haut: m.actualBoundingBoxAscent / 100,
+            bas: Math.max(0, m.actualBoundingBoxDescent) / 100,
+            ligne: (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 200,
+        };
+    })());
 function contours() {
     const Z = [],
         y0 = scrollY,
@@ -266,20 +286,6 @@ function contours() {
         ajoute = (l, t, r, b) => {
             if (b > 0 && t < H && r > l) Z.push({ l: l - g, r: r - g, t, b, y0 });
         };
-    if (!metre) {
-        mesureur.font = '750 100px Anybody';
-        const m = c => mesureur.measureText(c),
-            x = m('x'),
-            h = m('H'),
-            p = m('p');
-        metre = {
-            asc: h.fontBoundingBoxAscent / 100,
-            haut: h.actualBoundingBoxAscent / 100,
-            bas: x.actualBoundingBoxAscent / 100,
-            jambe: p.actualBoundingBoxDescent / 100,
-            tout: (h.fontBoundingBoxAscent + h.fontBoundingBoxDescent) / 100,
-        };
-    }
     for (const o of TI) {
         const G = o.g.getBoundingClientRect();
         if (G.bottom < -40 || G.top > H + 40) continue;
@@ -287,14 +293,10 @@ function contours() {
             const c = e.textContent;
             if (!c.trim()) continue;
             const r = e.getBoundingClientRect(),
-                base = (r.top + r.bottom) / 2 + (metre.asc - metre.tout / 2) * o.T,
+                { haut, bas, ligne } = mesure(c),
+                base = (r.top + r.bottom) / 2 + ligne * o.T,
                 m = o.T * 0.03;
-            ajoute(
-                r.left + m,
-                base - (/[acegmnopqrsuvwxyz]/.test(c) ? metre.bas : metre.haut + (/[À-Ý]/.test(c) ? 0.2 : 0)) * o.T,
-                r.right - m,
-                base + (/[gjpqyç]/.test(c) ? metre.jambe * o.T : 0),
-            );
+            ajoute(r.left + m, base - haut * o.T, r.right - m, base + bas * o.T);
         }
     }
     const plage = document.createRange();
@@ -334,7 +336,7 @@ function boucle(ms) {
     const t = ms / 1000;
     if (vol) {
         const u = Math.min(1, (t - (vol.t ??= t)) / vol.d),
-            s = u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2;
+            s = doux(u);
         const but = typeof vol.b === 'function' ? vol.b() : vol.b;
         scrollTo(0, vol.a + (but - vol.a) * s);
         if (u === 1) {
@@ -400,12 +402,12 @@ couche.addEventListener('focusin', e => {
 
 // ---------- vagues : pointeur, clics, navigation ----------
 let dernier = null;
-const occupe = m =>
-    Points.dessus(m.x, m.y) ||
-    TI.some(o => {
+const titreSous = (x, y) =>
+    TI.find(o => {
         const r = o.g.getBoundingClientRect();
-        return m.y > r.top && m.y < r.bottom && m.x > r.left && m.x < r.right;
+        return y > r.top && y < r.bottom && x > r.left && x < r.right;
     });
+const occupe = m => Points.dessus(m.x, m.y) || !!titreSous(m.x, m.y);
 const vague = (x, y, a, l) => (retro() ? Monde.onde(x - pan(), y, a, l) : Points.onde(x, y, a));
 addEventListener(
     'pointermove',
@@ -487,7 +489,7 @@ function ajuster() {
         const a = mes(50),
             b = mes(150),
             som = v => v.reduce((x, y) => x + y, 0); // ponytail: chasse supposée linéaire entre 50 et 150 %, l'écart est repris par l'ajustement final
-        const repos = Math.max(62, Math.min(118, 62 + (9 - L.length) * 9)),
+        const repos = borner(62 + (9 - L.length) * 9, 62, 118),
             base = som(a) + ((som(b) - som(a)) * (repos - 50)) / 100,
             T = Math.min(W / base, innerHeight * (html.classList.contains('etroit') ? 0.16 : g.closest('h1') ? 0.34 : 0.21)) * 0.995;
         g.style.fontSize = T + 'px';
@@ -508,7 +510,7 @@ let sourisAvant = null,
 function lettres(t) {
     if (calme) return;
     const m = Points.souris,
-        vx = m && sourisAvant ? Math.max(-90, Math.min(90, m.x - sourisAvant.x)) : 0;
+        vx = m && sourisAvant ? borner(m.x - sourisAvant.x, -90, 90) : 0;
     sourisAvant = m && { ...m };
     const dt = Math.min(0.033, t - tLettres || 0.016);
     tLettres = t;
@@ -558,7 +560,7 @@ function lettres(t) {
                 o.v[i] += f[i] * h;
                 o.w[i] += o.v[i] * h;
                 o.sv[i] += (-150 * o.s[i] - 7 * o.sv[i]) * h;
-                o.s[i] = Math.max(-13, Math.min(13, o.s[i] + o.sv[i] * h));
+                o.s[i] = borner(o.s[i] + o.sv[i] * h, -13, 13);
                 if (o.w[i] < 50) {
                     o.w[i] = 50;
                     o.v[i] *= -0.35;
@@ -576,7 +578,7 @@ function lettres(t) {
                     ev += pente(i) * o.v[i];
                 }
                 for (let i = 0; i < n; i++) {
-                    o.w[i] = Math.max(50, Math.min(150, o.w[i] - (er * pente(i)) / S2));
+                    o.w[i] = borner(o.w[i] - (er * pente(i)) / S2, 50, 150);
                     if (!z) o.v[i] -= (ev * pente(i)) / S2;
                 }
             }
@@ -585,7 +587,7 @@ function lettres(t) {
         o.L.forEach((e, i) => {
             if (Math.abs(o.v[i]) > 1.5 || Math.abs(o.sv[i]) > 1.5 || Math.abs(o.s[i]) > 0.1) bouge = true;
             e.style.fontStretch = o.w[i].toFixed(1) + '%';
-            const ht = Math.max(0.9, Math.min(1.09, 1 - (o.w[i] - o.repos) * 0.0013));
+            const ht = borner(1 - (o.w[i] - o.repos) * 0.0013, 0.9, 1.09);
             e.style.transform = `skewX(${(-o.s[i]).toFixed(2)}deg) scaleY(${ht.toFixed(3)})`;
         });
         o.dort = !bouge;
@@ -594,10 +596,7 @@ function lettres(t) {
 // un clic écrase la lettre : le choc se propage dans toute la ligne
 function pincer(e) {
     if (calme) return false;
-    const o = TI.find(o => {
-        const r = o.g.getBoundingClientRect();
-        return e.clientY > r.top && e.clientY < r.bottom && e.clientX > r.left && e.clientX < r.right;
-    });
+    const o = titreSous(e.clientX, e.clientY);
     if (!o) return false;
     o.dort = false;
     o.L.forEach((l, i) => {
@@ -655,13 +654,15 @@ function fermer() {
     if (!fen.open) return;
     clearTimeout(ouvrir.m);
     fen.classList.add('fermeture');
-    setTimeout(
-        () => {
-            fen.close();
-            fen.classList.remove('fermeture');
-        },
-        calme ? 0 : 250,
-    );
+    Promise.allSettled(
+        $('.cadre', fen)
+            .getAnimations()
+            .map(a => a.finished),
+    ).then(() => {
+        if (!fen.classList.contains('fermeture')) return; // rouverte entre-temps
+        fen.close();
+        fen.classList.remove('fermeture');
+    });
 }
 $('.fermer').addEventListener('click', fermer);
 fen.addEventListener('cancel', e => {
@@ -672,33 +673,18 @@ fen.addEventListener('click', e => {
     if (e.target === fen) fermer();
 });
 
-const fiche = p =>
-    `<div class="fiche">${p.images.length ? captures(p) : `<img alt="" src="${vignette(p.objet)}" class="sprite">`}<div><h3>${esc(p.nom)}</h3><p>${esc(p.texte)}</p>${htmlTags(p)}${lienSur(p.lien) ? `<a class="touche petite" href="${esc(p.lien)}" target="_blank" rel="noopener">${esc(p.bouton || 'Voir le projet')}</a>` : ''}</div>${recit(p, 'div') ? `<div class="fiche-recit">${recit(p, 'div')}</div>` : ''}</div>`;
+const fiche = p => {
+    const suite = recit(p);
+    return `<div class="fiche">${p.images.length ? captures(p) : `<img alt="" src="${vignette(p.objet)}" class="sprite">`}<div><h3>${esc(p.nom)}</h3><p>${esc(p.texte)}</p>${htmlTags(p)}${lienSur(p.lien) ? `<a class="touche petite" href="${esc(p.lien)}" target="_blank" rel="noopener">${esc(p.bouton || 'Voir le projet')}</a>` : ''}</div>${suite ? `<div class="fiche-recit">${suite}</div>` : ''}</div>`;
+};
 function vignette(nom) {
-    const o = Monde.OBJETS[nom] || Monde.OBJETS.livre,
+    const s = Monde.croquis(nom, 4, 1),
         c = document.createElement('canvas');
-    c.width = o.w + 2;
-    c.height = o.h + 4;
+    c.width = s.w;
+    c.height = s.h;
     const x = c.getContext('2d'),
-        im = x.createImageData(c.width, c.height),
-        d = new Uint32Array(im.data.buffer),
-        px = (i, j, v) => {
-            i |= 0;
-            j |= 0;
-            if (i >= 0 && j >= 0 && i < c.width && j < c.height) d[j * c.width + i] = v;
-        };
-    o.f(
-        {
-            px,
-            lis: (i, j) => d[j * c.width + i],
-            r: (X, Y, w, h, v) => {
-                for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(X + i, Y + j, v);
-            },
-        },
-        1,
-        c.height - 1,
-        0,
-    );
+        im = x.createImageData(s.w, s.h);
+    new Uint32Array(im.data.buffer).set(s.d);
     x.putImageData(im, 0, 0);
     return c.toDataURL();
 }
@@ -828,36 +814,36 @@ const occuper = (f, oui) => {
     f.dataset.envoi = oui ? 1 : '';
     $('.actions button', f).disabled = oui;
 };
+const dire = (f, t) => {
+    $('.etat', f).textContent = t;
+};
+// vérifie puis envoie ; ne répond rien si le formulaire n'est pas prêt
+async function soumettre(f, attente) {
+    if (f.dataset.envoi || !verifier(f) || (retro() && vol)) return null;
+    occuper(f, true);
+    dire(f, attente);
+    const r = await poster(f);
+    occuper(f, false);
+    return r;
+}
 $('#r-form').addEventListener('submit', async e => {
     e.preventDefault();
     const f = e.target,
-        dire = t => {
-            $('.etat', f).textContent = t;
-        };
-    if (f.dataset.envoi || !verifier(f) || vol) return;
-    occuper(f, true);
-    dire('La lettre se cachette…');
-    const r = await poster(f);
-    occuper(f, false);
-    if (!r.ok) return dire(r.texte);
-    const fini = () => dire(r.texte || 'Lettre partie avec la chouette.');
+        r = await soumettre(f, 'La lettre se cachette…');
+    if (!r) return;
+    if (!r.ok) return dire(f, r.texte);
+    const fini = () => dire(f, r.texte || 'Lettre partie avec la chouette.');
     if (calme || !r.envoye || !retro()) return fini();
-    dire('La lettre monte…');
+    dire(f, 'La lettre monte…');
     Monde.envoyer();
     setTimeout(() => glisser(0, 1.9, () => setTimeout(() => glisser(Monde.Y(3) * Monde.ech, 1.9, fini), 2300)), 350);
 });
 $('#m-form').addEventListener('submit', async e => {
     e.preventDefault();
     const f = e.target,
-        dire = t => {
-            $('.etat', f).textContent = t;
-        };
-    if (f.dataset.envoi || !verifier(f)) return;
-    occuper(f, true);
-    dire('Envoi en cours…');
-    const r = await poster(f);
-    occuper(f, false);
-    dire(r.texte || 'Message envoyé, merci.');
+        r = await soumettre(f, 'Envoi en cours…');
+    if (!r) return;
+    dire(f, r.texte || 'Message envoyé, merci.');
     if (!r.envoye) return;
     const s = $('#contact .scene');
     Points.souffler(1500, -2600);
@@ -880,7 +866,7 @@ const fente = () => {
     return [r.left + r.width / 2, r.top + r.height * 0.68];
 };
 function afficher() {
-    coeurs.forEach((c, k) => c.style.setProperty('--q', Math.max(0, Math.min(4, quarts - k * 4))));
+    coeurs.forEach((c, k) => c.style.setProperty('--q', borner(quarts - k * 4, 0, 4)));
     const f = (QUARTS - quarts) / QUARTS;
     html.style.setProperty('--force', f);
     Monde.tension = f;
@@ -950,7 +936,7 @@ function epoque(moderne) {
     $('#moderne').hidden = !moderne;
     $('#retro').hidden = moderne;
     $(moderne ? '#epee .place-epee' : '#r-epee .place-epee').append(svg);
-    html.classList.remove('replante', 'epee-tiree');
+    html.classList.remove('epee-tiree');
     vol = null;
     Monde.tension = 0;
     if (moderne) {
@@ -961,6 +947,8 @@ function epoque(moderne) {
     } else {
         html.classList.remove('epee-retiree');
         Monde.taille();
+        Monde.hublot = 1;
+        Monde.orParti = false;
         placer();
         etage = -1;
         const y = Monde.Y(4) * Monde.ech;
@@ -974,7 +962,7 @@ function epoque(moderne) {
 const PASSE = 1991,
     PRESENT = new Date().getFullYear(),
     stop = e => e.preventDefault();
-function compteur(x, y, corps, ecart, hote = document.body) {
+function compteur(hote) {
     const el = document.createElement('div'),
         g = document.createElement('b'),
         d = document.createElement('b');
@@ -986,9 +974,6 @@ function compteur(x, y, corps, ecart, hote = document.body) {
         el.style.left = x + 'px';
         el.style.top = y + 'px';
     };
-    el.style.fontSize = corps + 'px';
-    el.style.gap = ecart + 'px';
-    el.poser(x, y);
     el.regler = u => {
         const n = String(Math.round(PASSE + (PRESENT - PASSE) * u));
         g.textContent = n.slice(0, 2);
@@ -997,22 +982,11 @@ function compteur(x, y, corps, ecart, hote = document.body) {
     };
     return el;
 }
-function deroule(ms, pas, fin) {
-    const t0 = performance.now();
-    (function f() {
-        const u = Math.min(1, (performance.now() - t0) / ms);
-        pas(u);
-        if (u < 1) requestAnimationFrame(f);
-        else fin();
-    })();
-}
 // Le hublot du sanctuaire et l'horloge ne font qu'un. À l'aller, son anneau d'or se détache et descend autour de l'épée ; l'aiguille avance
 // cran par cran jusqu'à l'an 2000, puis s'allonge jusqu'aux bords de l'écran et balaie le décor : derrière elle, l'époque a changé.
 // L'épée rejoint alors le bas de la page, où on la retrouvera, et l'horloge devient le logo. Le retour fait le chemin inverse, à rebours.
 let voyage = null;
-const TOUR = Math.PI * 2,
-    doux = u => (u < 0.5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2),
-    borner = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const TOUR = Math.PI * 2;
 const hublot = () => ({
     x: pan() + ((Monde.W >> 1) + 0.5) * Monde.ech,
     y: (Monde.vitrail + 0.5 - Monde.Y(4)) * Monde.ech,
@@ -1025,7 +999,16 @@ const poseRetro = () => {
     return { x: r.left + r.width / 2, y: r.top + 22 * u, s: Math.min(u / 0.0053, largeur() * 0.96, innerHeight * 0.8), u };
 };
 const attendre = ms => new Promise(f => setTimeout(f, ms)),
-    derouler = (ms, pas) => new Promise(f => deroule(ms, pas, f));
+    derouler = (ms, pas) =>
+        new Promise(fin => {
+            const t0 = performance.now();
+            (function f() {
+                const u = borner((performance.now() - t0) / ms);
+                pas(u);
+                if (u < 1) requestAnimationFrame(f);
+                else fin();
+            })();
+        });
 // tout ce qui traverse les époques : l'horloge et ses aiguilles, l'épée sur son socle, l'année
 function horloge() {
     const boite = document.createElement('div'),
@@ -1059,12 +1042,11 @@ function horloge() {
             l1: 0.78,
             l2: 0.4,
             bord: 0.1,
-            grille: 4,
             voile: 1,
             fonte: 0,
-            cale: 0,
+            manuel: false,
         },
-        an = compteur(0, 0, 10, 0, boite);
+        an = compteur(boite);
     let vivante = true;
     const F = Points.figure('cadran').map(b => {
         const X = b[0] - 200,
@@ -1103,7 +1085,7 @@ function horloge() {
                 y = o.y + (o.Y - o.y) * m,
                 t0 = Math.max(1.5, o.t * k * 0.78),
                 t = t0 + (Monde.ech - t0) * m;
-            c.fillStyle = m > 0.5 ? '#F8DC9A' : '#EBC06A';
+            c.fillStyle = m > 0.5 ? '#F8DC9A' : Points.OR;
             c.fillRect(e.q.x + (x * co - y * si) * k - t / 2, e.q.y + (x * si + y * co) * k - t / 2, t, t);
         }
     };
@@ -1116,7 +1098,7 @@ function horloge() {
     const carre = (x, y, t) => {
         if (e.neuf) c.fillRect(x - t / 2, y - t / 2, t, t);
         else {
-            const G = e.grille,
+            const G = 4,
                 n = Math.max(4, Math.round(t / G) * G);
             c.fillRect(Math.round((x - n / 2) / G) * G, Math.round((y - n / 2) / G) * G, n, n);
         }
@@ -1147,11 +1129,11 @@ function horloge() {
                 const L = Math.hypot(W, H);
                 for (let k = 7; k > 0; k--) {
                     c.globalAlpha = e.rayon * 0.34 * (1 - k / 8);
-                    c.fillStyle = k > 3 ? '#9FF3FF' : '#EBC06A';
+                    c.fillStyle = k > 3 ? '#9FF3FF' : Points.OR;
                     trait(e.angle - e.sens * k * 0.011, R * 0.2 + (k % 2) * 8, L, 16, 7);
                 }
                 c.globalAlpha = e.rayon;
-                c.fillStyle = '#EBC06A';
+                c.fillStyle = Points.OR;
                 trait(e.angle, 0, L, 6, 6, -e.sens * 5);
                 c.fillStyle = '#FFFFFF';
                 trait(e.angle, 0, L, 5, 6);
@@ -1163,20 +1145,20 @@ function horloge() {
                 for (const o of points()) {
                     const der = ((((e.angle - Math.PI / 2 - o.a) * e.sens) % TOUR) + TOUR) % TOUR,
                         g = e.lueur * borner(1 - der / 0.8);
-                    c.fillStyle = g > 0.45 ? '#FFF6DC' : g > 0.15 ? '#F8DC9A' : '#EBC06A';
+                    c.fillStyle = g > 0.45 ? '#FFF6DC' : g > 0.15 ? '#F8DC9A' : Points.OR;
                     carre(o.x, o.y, o.t * (1 + g * 0.7));
                 }
             if (e.main > 0) {
                 c.fillStyle = '#F8DC9A';
                 trait(e.angle, R * e.bord, R * (e.bord + e.l1 * e.main), grain * 1.35, grain * 1.2);
-                c.fillStyle = '#EBC06A';
+                c.fillStyle = Points.OR;
                 trait(e.petite ?? e.angle / 12, R * e.bord, R * (e.bord + e.l2 * e.main), grain * 1.35, grain * (1.5 - 0.3 * (1 - e.main)));
             }
         }
     }
     function image() {
         if (vivante) {
-            dessiner();
+            if (!e.manuel) dessiner();
             requestAnimationFrame(image);
         }
     }
@@ -1240,6 +1222,7 @@ async function balayer(h, moderne, changer, pas) {
         }
     } else changer();
     const a0 = e.angle;
+    e.manuel = true;
     await derouler(1500, u => {
         let k = u < 0.5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2;
         if (!moderne) k = Math.floor(k * 40 + 0.001) / 40; // en 1991, l'image saute
@@ -1251,6 +1234,7 @@ async function balayer(h, moderne, changer, pas) {
         h.dessiner(); // même image pour l'aiguille et pour le décor qu'elle découvre
     });
     regler(1.01);
+    e.manuel = false;
     e.rayon = 0;
     if (vue) {
         vue.skipTransition();
@@ -1278,11 +1262,11 @@ async function partir() {
     h.an.regler(0);
     h.lancer();
     await derouler(130, u => {
-        e.angle = Monde.aiguille + (Math.PI * 3) / 4;
+        e.angle = Monde.angleAiguille() + Math.PI / 2;
         e.petite = e.angle + Math.PI;
         e.voile = u;
     });
-    let g0 = ((Monde.aiguille + (Math.PI * 3) / 4) % TOUR) - TOUR;
+    let g0 = (e.angle % TOUR) - TOUR;
     while (g0 > -4.4) g0 -= TOUR;
     const p0 = g0 + Math.PI;
     e.angle = g0;
@@ -1414,8 +1398,7 @@ async function revenir() {
         Monde.hublot = 0.35 * doux(borner(u * 2.5 - 1.5));
     });
     // l'or est rentré : le verre s'éclaire, le rayon descend jusqu'à l'épée, une onde part de l'anneau
-    Monde.ondeMonde(Monde.W >> 1, Monde.vitrail, 1.3, 1);
-    if (Monde.vagues.length) Monde.vagues.at(-1).t -= Monde.rayonVitrail / 105;
+    Monde.ondeMonde(Monde.W >> 1, Monde.vitrail, 1.3, 1, Monde.rayonVitrail);
     await derouler(650, u => {
         Monde.hublot = 0.35 + 0.65 * doux(u);
     });
@@ -1435,8 +1418,6 @@ function sauter(moderne) {
     $('#annonce').textContent = moderne ? 'L’épée est retirée : le site passe en version moderne.' : 'L’épée est replantée : retour au site rétro.';
     if (calme) {
         epoque(moderne);
-        Monde.hublot = 1;
-        Monde.orParti = false;
         enPause = false;
         return;
     }
@@ -1525,7 +1506,7 @@ addEventListener('resize', () => {
     rm = setTimeout(mesurer, 120);
 });
 document.fonts?.load('750 90px Anybody').then(() => {
-    metre = null;
+    metre = {};
     ajuster();
 });
 document.fonts?.load('600 30px "Pixelify Sans"').then(() => Points.symboles(Math.min(2, devicePixelRatio || 1)));
