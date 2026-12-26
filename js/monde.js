@@ -1267,8 +1267,9 @@
                 }
         },
         // ---------- la lettre remonte toute la maison par le tube, la chouette l'emporte ----------
+        // tenue quand la chouette s'éloigne avec la lettre
         envoyer() {
-            this.lettre = { phase: 0, t: this.t };
+            return new Promise(partie => (this.lettre = { phase: 0, t: this.t, partie }));
         },
         poste(t, cy) {
             const l = this.lettre;
@@ -1323,6 +1324,7 @@
                     sc.r(x + 2, y + 7 - cy, 8, 5, L2);
                     sc.r(x + 5, y + 9 - cy, 2, 1, RG);
                 }
+                if (u > 1.9) l.partie();
                 if (u > 2.6) l.phase = 3;
             }
         },
