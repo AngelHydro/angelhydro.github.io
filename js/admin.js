@@ -1,248 +1,487 @@
-// Mode administrateur : index.html?admin
-// Modifie les textes, les projets, les articles et les images directement sur la page,
-// puis enregistre index.html (et les nouvelles images) dans le dépôt GitHub.
-// Seules les zones entre <!-- edit:nom --> et <!-- /edit:nom --> sont réécrites.
-// ponytail: jeton GitHub gardé le temps de l'onglet (sessionStorage) ; un vrai backend OAuth si plusieurs personnes éditent un jour.
-// Jamais dans localStorage : les autres dépôts publiés sur angelhydro.github.io/<dépôt>/ partagent la même origine, donc le même stockage.
+// Mode administrateur (adresse du site suivie de #admin) : à gauche les formulaires, à droite le vrai site qui change à chaque frappe.
+// « Mettre en ligne » enregistre dans le dépôt GitHub : les nouvelles images, puis index.html (bloc « contenu » et zones « rendu »).
+// Le jeton GitHub reste dans sessionStorage, jusqu'à « Quitter » ou la fermeture de l'onglet. Jamais dans localStorage : les autres dépôts publiés
+// sur angelhydro.github.io/<dépôt>/ partagent la même origine, donc le même stockage.
+'use strict';
+{
+    const A = $('#admin'),
+        copie = (o = DATA) => JSON.parse(JSON.stringify(o)),
+        raison = err => (err.message === 'Failed to fetch' ? 'GitHub est injoignable.' : err.message);
+    let onglet = 'projets',
+        ouvert = null,
+        enLigne = copie(),
+        annule = null,
+        note = '',
+        envoi = false;
+    const photos = {}; // photo en cours de réglage : { image, reglages }
+    const IC = { h: '<path d="M4 12l6-6 6 6"/>', b: '<path d="M4 8l6 6 6-6"/>' },
+        ic = k => `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">${IC[k]}</svg>`;
+    const L = () => (onglet === 'projets' ? DATA.projets : DATA.articles),
+        titre = o => o.nom ?? o.titre,
+        rang = () => projets().indexOf(DATA.projets[ouvert]); // place du projet ouvert parmi ceux qui sont visibles
+    const change = () => JSON.stringify(enLigne) !== JSON.stringify(DATA);
+    const champ = (id, nom, val, aide = '', zone = 0) =>
+        `<label>${nom}${aide ? `<small>${aide}</small>` : ''}${zone ? `<textarea id="a-${id}" data-c="${id}" rows="${zone}">${esc(val)}</textarea>` : `<input id="a-${id}" data-c="${id}" value="${esc(val)}">`}</label>`;
 
-const REPO = 'AngelHydro/angelhydro.github.io';
-const BRANCH = 'main';
-const API = `https://api.github.com/repos/${REPO}/contents/`;
-const EDITABLE = 'h1, h2, h3, p, .tag, .blog-date';
-let token = sessionStorage.getItem('admin-token');
-let dirty = false;
-
-// ---------- GitHub ----------
-async function gh(path, options = {}) {
-    const res = await fetch(API + path, {
-        ...options,
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', ...options.headers },
-    });
-    if (!res.ok) throw new Error(`GitHub ${res.status} : ${(await res.json().catch(() => ({}))).message || res.statusText}`);
-    return res.json();
-}
-const toBase64 = (bytes) => { let s = ''; bytes.forEach(b => (s += String.fromCharCode(b))); return btoa(s); };
-const fromBase64 = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\n/g, '')), c => c.charCodeAt(0)));
-const put = (path, bytes, message, sha) =>
-    gh(path, { method: 'PUT', body: JSON.stringify({ message, content: toBase64(bytes), branch: BRANCH, sha }) });
-
-// ---------- Jeton ----------
-function askToken() {
-    return new Promise(resolve => {
-        const dialog = document.createElement('dialog');
-        dialog.className = 'admin-dialog';
-        dialog.setAttribute('aria-labelledby', 'admin-title');
-        dialog.innerHTML = `
-            <form method="dialog">
-                <h2 id="admin-title">Mode administrateur</h2>
-                <p>Colle un jeton GitHub avec l'accès <em>Contents : Read and write</em> sur ${REPO}.
-                <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Créer un jeton<span class="sr-only"> (nouvel onglet)</span></a></p>
-                <label for="admin-token">Jeton</label>
-                <input type="password" id="admin-token" required autocomplete="off">
-                <p role="alert" id="admin-error"></p>
-                <div class="actions"><button value="cancel" formnovalidate>Annuler</button><button class="primary" value="ok">Valider</button></div>
-            </form>`;
-        document.body.append(dialog);
-        dialog.querySelector('form').addEventListener('submit', async (e) => {
-            if (e.submitter?.value !== 'ok') return;
-            e.preventDefault();
-            token = dialog.querySelector('#admin-token').value.trim();
-            try {
-                const repo = await fetch(`https://api.github.com/repos/${REPO}`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json());
-                if (!repo.permissions?.push) throw new Error('Ce jeton ne peut pas écrire dans le dépôt.');
-                sessionStorage.setItem('admin-token', token);
-                dialog.close('ok');
-            } catch (err) {
-                dialog.querySelector('#admin-error').textContent = err.message === 'Failed to fetch' ? 'GitHub injoignable.' : err.message;
-            }
-        });
-        dialog.addEventListener('close', () => { dialog.remove(); resolve(dialog.returnValue === 'ok'); });
-        dialog.showModal();
-    });
-}
-
-// ---------- Édition ----------
-// Conteneurs dont le contenu est délimité par <!-- edit:nom -->
-function zones() {
-    const found = [];
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_COMMENT);
-    while (walker.nextNode()) {
-        const m = walker.currentNode.data.trim().match(/^edit:(\w+)$/);
-        if (m) found.push({ name: m[1], el: walker.currentNode.parentElement });
-    }
-    return found;
-}
-
-function button(label, onClick, changesContent = true) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = label;
-    b.addEventListener('click', (e) => { onClick(e); if (changesContent) dirty = true; });
-    return b;
-}
-
-function tools(...buttons) {
-    const bar = document.createElement('div');
-    bar.className = 'admin-ui';
-    bar.append(...buttons);
-    return bar;
-}
-
-function enableEditing(root) {
-    root.querySelectorAll(EDITABLE).forEach(el => {
-        if (el.closest('.admin-ui, .project-overlay') || el.isContentEditable) return;
-        el.contentEditable = 'plaintext-only';
-        el.spellcheck = true;
-    });
-    [root, ...root.querySelectorAll('*')].filter(el => el.matches('.project-card, .blog-card')).forEach(addCardTools);
-    root.querySelectorAll('.about img').forEach(img => {
-        if (!img.nextElementSibling?.classList.contains('admin-ui')) img.after(tools(button('Changer l’image', () => replaceImage(img))));
-    });
-}
-
-function addCardTools(card) {
-    if (card.querySelector(':scope > .admin-ui')) return;
-    const list = [
-        button('Dupliquer', () => { const copy = card.cloneNode(true); copy.querySelector(':scope > .admin-ui').remove(); card.after(copy); enableEditing(copy); }),
-        button('Supprimer', () => { if (confirm('Supprimer cette carte ?')) card.remove(); }),
-        button('+ étiquette', () => {
-            const tag = document.createElement('span');
-            tag.className = 'tag';
-            tag.textContent = 'Nouveau';
-            card.querySelector('.project-tags').append(tag);
-            enableEditing(card);
-            tag.focus();
-        }),
-    ];
-    if (card.classList.contains('project-card')) {
-        list.push(
-            button('Image', () => replaceImage(card.querySelector('.project-image img'))),
-            button('Lien', () => editLink(card)),
-            button('Catégorie', () => {
-                const value = prompt('Catégorie (web ou python) :', card.dataset.category);
-                if (value) card.dataset.category = value.trim().toLowerCase();
-            }),
+    function corps() {
+        if (onglet === 'textes')
+            return (
+                champ('accroche', 'Phrase d’accueil', DATA.textes.accroche, '', 3) +
+                champ('retro', 'À propos, dans la chambre', DATA.textes.retro, 'Laissez une ligne vide pour changer de paragraphe.', 8) +
+                champ('moderne', 'À propos, version moderne', DATA.textes.moderne, '', 9) +
+                champ(
+                    'formspree',
+                    'Identifiant Formspree',
+                    DATA.textes.formspree,
+                    'Il fait arriver les messages du formulaire dans votre boîte mail. Vide, le formulaire ouvre la messagerie du visiteur.',
+                )
+            );
+        if (onglet === 'photos')
+            return `<p>Choisissez une photo : elle est transformée toute seule en portrait du site. Un visage bien éclairé sur un fond uni donne le meilleur résultat.</p>${[
+                ['moi', 'Votre portrait'],
+                ['enfant', 'La photo cachée'],
+            ]
+                .map(([k, n]) => {
+                    const r = photos[k]?.reglages,
+                        curseur = (c, t, a, b, pas) =>
+                            `<label>${t}<input type="range" id="a-${k}-${c}" data-photo="${k}" data-r="${c}" min="${a}" max="${b}" step="${pas}" value="${r[c]}"></label>`;
+                    return `<div class="a-photo"><h3>${n}</h3><div class="a-vues"><canvas data-vue="${k},pixels" role="img" aria-label="Aperçu rétro"></canvas><canvas data-vue="${k},points" role="img" aria-label="Aperçu moderne"></canvas></div><label>Changer la photo<input type="file" accept="image/*" id="a-photo-${k}" data-choix="${k}"></label>${r ? curseur('zoom', 'Zoom', 1, 4, 0.05) + curseur('x', 'Gauche, droite', 0, 100, 1) + curseur('y', 'Haut, bas', 0, 100, 1) + curseur('clair', 'Luminosité', 0, 100, 1) + `<label class="a-case"><input type="checkbox" id="a-${k}-fond" data-photo="${k}" data-r="fond" ${r.fond ? 'checked' : ''}>Retirer le fond</label>` : ''}${DATA.photos[k] ? `<button class="a-lien" data-origine="${k}">Revenir à la photo de départ</button>` : ''}</div>`;
+                })
+                .join('')}`;
+        const l = L(),
+            P = onglet === 'projets';
+        if (ouvert === null)
+            return `${P ? '' : '<p>Le blog reste caché tant qu’aucun article n’est publié.</p>'}${l.map((o, i) => `<div class="a-ligne"><button data-ouvre="${i}">${P ? `<img alt="" src="${vignette(o.objet)}">` : ''}<span>${esc(titre(o)) || 'Sans titre'}<small>${o.visible ? 'Visible' : 'Brouillon'}</small></span></button><button class="a-ic" data-bouge="${i},-1" aria-label="Monter ${esc(titre(o))}" ${i ? '' : 'disabled'}>${ic('h')}</button><button class="a-ic" data-bouge="${i},1" aria-label="Descendre ${esc(titre(o))}" ${i < l.length - 1 ? '' : 'disabled'}>${ic('b')}</button></div>`).join('')}<p class="a-ajout"><button class="a-btn" data-ajoute>${P ? 'Ajouter un projet' : 'Écrire un article'}</button></p>`;
+        const o = l[ouvert],
+            retour = `<button class="a-lien" data-retour>Retour à la liste</button>`,
+            fin = `<label class="a-case"><input type="checkbox" id="a-visible" data-c="visible" ${o.visible ? 'checked' : ''}>${P ? 'Visible sur le site' : 'Publier l’article'}</label><button class="a-lien a-suppr" data-supprime>Supprimer</button>`;
+        if (!P)
+            return (
+                retour +
+                champ('titre', 'Titre', o.titre) +
+                champ('date', 'Date affichée', o.date, 'Par exemple : janvier 2027') +
+                champ('texte', 'Article', o.texte, 'Laissez une ligne vide pour changer de paragraphe.', 12) +
+                fin
+            );
+        return (
+            retour +
+            champ('nom', 'Nom', o.nom) +
+            champ('texte', 'Description', o.texte, '', 3) +
+            `<fieldset class="a-obj"><legend>Objet sur l’établi</legend><div>${Object.entries(Monde.OBJETS)
+                .map(
+                    ([k, v]) =>
+                        `<label><input type="radio" name="objet" id="a-objet-${k}" data-c="objet" value="${k}" ${o.objet === k ? 'checked' : ''} aria-label="${v.nom}"><img alt="" src="${vignette(k)}"></label>`,
+                )
+                .join('')}</div></fieldset>` +
+            champ('tags', 'Étiquettes', o.tags.join(', '), 'Séparées par des virgules.') +
+            champ('lien', 'Adresse du projet', o.lien, 'Laissez vide s’il n’y a rien à ouvrir.') +
+            `<p class="a-erreur" id="a-err-lien" ${o.lien && !lienSur(o.lien) ? '' : 'hidden'}>L’adresse doit commencer par https://</p>` +
+            champ('bouton', 'Texte du bouton', o.bouton) +
+            champ('role', 'Mon rôle', o.role, 'Ce que vous avez fait vous-même. Vide, la partie reste cachée.', 3) +
+            champ('obstacle', 'Ce qui a coincé', o.obstacle, '', 3) +
+            champ('abandon', 'L’idée abandonnée', o.abandon, '', 3) +
+            `<p class="a-sous">Images</p>${o.images.map((m, i) => `<div class="a-img"><img alt="" src="${esc(adresse(m.src))}"><input id="a-alt-${i}" data-alt="${i}" value="${esc(m.alt)}" placeholder="Décrivez l’image" aria-label="Description de l’image ${i + 1}"><button class="a-lien" data-sansimage="${i}">Retirer</button></div>`).join('')}<label><small>Ajoutez une ou plusieurs captures : elles sont réduites automatiquement.</small><input type="file" accept="image/*" multiple id="a-image"></label>` +
+            fin
         );
     }
-    card.prepend(tools(...list));
-}
-
-function editLink(card) {
-    const old = card.querySelector('.project-link');
-    const url = prompt('Adresse du projet (vide pour retirer le bouton) :', old?.getAttribute('href') || 'https://');
-    if (url === null) return;
-    if (url.trim() && !/^https?:\/\//i.test(url.trim())) return alert('Adresse refusée : elle doit commencer par https:// ou http://');
-    card.querySelector('.project-overlay')?.remove();
-    if (!url.trim()) return;
-    const label = prompt('Texte du bouton :', old?.querySelector('span')?.textContent || 'Voir le projet');
-    const overlay = document.createElement('div');
-    overlay.className = 'project-overlay';
-    overlay.innerHTML = '<a target="_blank" rel="noopener" class="project-link"><span></span><span class="sr-only"> (nouvel onglet)</span></a>';
-    overlay.firstChild.href = url.trim();
-    overlay.querySelector('span').textContent = label || 'Voir le projet';
-    card.querySelector('.project-image').append(overlay);
-}
-
-// Les images sont converties en WebP (800 px max) avant l'envoi, comme celles du site
-const pendingImages = new Map(); // chemin dans le dépôt -> octets
-
-function replaceImage(img) {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.addEventListener('change', async () => {
-        const file = input.files[0];
-        if (!file) return;
-        const bitmap = await createImageBitmap(file);
-        const scale = Math.min(1, 800 / bitmap.width);
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(bitmap.width * scale);
-        canvas.height = Math.round(bitmap.height * scale);
-        canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-        const blob = await new Promise(r => canvas.toBlob(r, 'image/webp', 0.82));
-        const name = file.name.replace(/\.[^.]+$/, '').normalize('NFD').replace(/[^\w-]+/g, '-').toLowerCase() || 'image';
-        const path = `data/img/${name}-${Date.now().toString(36)}.webp`;
-        pendingImages.set(path, new Uint8Array(await blob.arrayBuffer()));
-        img.src = URL.createObjectURL(blob);
-        img.dataset.adminSrc = path;
-        img.width = canvas.width;
-        img.height = canvas.height;
-        img.alt = prompt('Description de l’image (vide si décorative) :', img.alt) ?? img.alt;
-        dirty = true;
-    });
-    input.click();
-}
-
-// ---------- Enregistrement ----------
-// Copie propre d'une zone : sans les outils, ni l'état ajouté par les scripts du site
-function cleanHTML(el) {
-    const copy = el.cloneNode(true);
-    copy.querySelectorAll('.admin-ui').forEach(n => n.remove());
-    copy.querySelectorAll('[contenteditable]').forEach(n => { n.removeAttribute('contenteditable'); n.removeAttribute('spellcheck'); });
-    copy.querySelectorAll('.tag').forEach(n => { if (!n.textContent.trim()) n.remove(); });
-    copy.querySelectorAll('.visible').forEach(n => n.classList.remove('visible'));
-    copy.querySelectorAll('[class=""]').forEach(n => n.removeAttribute('class'));
-    copy.querySelectorAll('.project-card, .blog-card').forEach(n => n.removeAttribute('style'));
-    copy.querySelectorAll('img[data-admin-src]').forEach(n => { n.setAttribute('src', n.dataset.adminSrc); n.removeAttribute('data-admin-src'); });
-    return copy.innerHTML;
-}
-
-function splice(source, name, html) {
-    const start = `<!-- edit:${name} -->`, end = `<!-- /edit:${name} -->`;
-    const i = source.indexOf(start), j = source.indexOf(end);
-    const a = html.indexOf(start), b = html.indexOf(end);
-    if (i < 0 || j < 0 || a < 0 || b < 0) throw new Error(`Zone « ${name} » introuvable`);
-    const eol = source.includes('\r\n') ? '\r\n' : '\n';
-    return source.slice(0, i + start.length) + html.slice(a + start.length, b).replace(/\r?\n/g, eol) + source.slice(j);
-}
-
-async function save(bar) {
-    const status = bar.querySelector('[role=status]');
-    const saveButton = bar.querySelector('.primary');
-    saveButton.disabled = true;
-    try {
-        for (const [path, bytes] of pendingImages) {
-            status.textContent = `Envoi de ${path}…`;
-            await put(path, bytes, `Ajout de l'image ${path} (mode administrateur)`);
-            pendingImages.delete(path);
-        }
-        status.textContent = 'Enregistrement…';
-        const file = await gh(`index.html?ref=${BRANCH}`);
-        let source = fromBase64(file.content);
-        zones().forEach(({ name, el }) => { source = splice(source, name, cleanHTML(el)); });
-        await put('index.html', new TextEncoder().encode(source), 'Mise à jour du contenu (mode administrateur)', file.sha);
-        dirty = false;
-        status.textContent = 'Enregistré. Le site en ligne sera à jour d’ici une à deux minutes.';
-    } catch (err) {
-        status.textContent = 'Échec : ' + err.message;
-    } finally {
-        saveButton.disabled = false;
+    function dessiner() {
+        A.innerHTML = `<div class="a-tete"><h2>Modifier le site</h2><button class="a-lien" data-quitte>Quitter</button></div><div class="a-onglets" role="tablist">${[
+            ['projets', 'Projets'],
+            ['blog', 'Blog'],
+            ['textes', 'Textes'],
+            ['photos', 'Photos'],
+        ]
+            .map(([k, n]) => `<button role="tab" aria-selected="${k === onglet}" data-onglet="${k}">${n}</button>`)
+            .join('')}</div><div class="a-corps">${corps()}</div><div class="a-pied"></div>`;
+        pied();
+        vues();
     }
-}
+    function vues() {
+        $$('[data-vue]', A).forEach(t => {
+            const [k, sorte] = t.dataset.vue.split(',');
+            Photos.dessiner(t, { pixels: PORTRAITS[k], points: TRAMES[k] }, sorte);
+        });
+    }
+    const convertir = k => {
+        DATA.photos[k] = Photos.convertir(photos[k].image, photos[k].reglages);
+        poserPhotos();
+    };
+    let rp;
+    function reglerPhoto(k) {
+        clearTimeout(rp);
+        rp = setTimeout(() => {
+            convertir(k);
+            voirPhoto(k);
+            vues();
+            note = '';
+            pied();
+        }, 60);
+    }
+    const voirPhoto = k => {
+        Points.autreVise = Monde.photoVise = k === 'enfant' ? 1 : 0;
+    };
+    function pied() {
+        const c = change();
+        $('.a-pied', A).innerHTML =
+            `<p role="status">${esc(note) || (c ? 'Vos changements ne sont pas encore en ligne.' : 'Tout est en ligne.')}</p><div><button class="a-btn fort" data-enligne ${c && !envoi ? '' : 'disabled'}>Mettre en ligne</button>${annule ? '<button class="a-btn" data-annule>Annuler la suppression</button>' : c ? '<button class="a-btn" data-defait>Tout annuler</button>' : ''}<button class="a-btn" data-epoque>${retro() ? 'Voir le moderne' : 'Voir le rétro'}</button>${html.classList.contains('etroit-admin') ? `<button class="a-btn" data-voir-site>${html.classList.contains('a-voir') ? 'Modifier' : 'Voir le site'}</button>` : ''}</div>`;
+    }
+    // l'aperçu se place tout seul sur ce qu'on modifie
+    function montrer() {
+        if (retro()) {
+            aller(onglet === 'projets' ? 2 : 1);
+            if (onglet === 'projets' && ouvert !== null) viser(rang());
+            return;
+        }
+        const i = ouvert === null ? 0 : rang(),
+            c = onglet === 'projets' ? $(`.projet[data-p="${i}"]`) : $(onglet === 'blog' ? '#blog section' : '#a-propos');
+        if (c) glisser(() => c.getBoundingClientRect().top + scrollY, 0.9);
+    }
+    let r,
+        suite = null;
+    const maj = apres => {
+        suite = apres || suite; // à faire une fois l'aperçu refait
+        note = '';
+        pied();
+        clearTimeout(r);
+        r = setTimeout(() => {
+            remplir();
+            $$('#moderne .rev').forEach(e => e.classList.add('vu'));
+            if (onglet === 'projets' && ouvert !== null && retro()) viser(rang());
+            suite?.();
+            suite = null;
+        }, 160);
+    };
+    A.addEventListener('input', e => {
+        const { photo, r: reglage } = e.target.dataset;
+        if (photo) {
+            photos[photo].reglages[reglage] = e.target.type === 'checkbox' ? e.target.checked : +e.target.value;
+            return reglerPhoto(photo);
+        }
+        const alt = e.target.dataset.alt;
+        if (alt) {
+            L()[ouvert].images[alt].alt = e.target.value;
+            return maj();
+        }
+        const c = e.target.dataset.c;
+        if (!c) return;
+        const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+        if (onglet === 'textes') DATA.textes[c] = v;
+        else
+            L()[ouvert][c] =
+                c === 'tags'
+                    ? v
+                          .split(',')
+                          .map(t => t.trim())
+                          .filter(Boolean)
+                    : v;
+        if (c === 'lien') $('#a-err-lien').hidden = !v || !!lienSur(v);
+        maj(c === 'visible' && montrer);
+    });
+    A.addEventListener('change', async e => {
+        const k = e.target.dataset.choix;
+        if (!k || !e.target.files[0]) return;
+        try {
+            photos[k] = { image: await createImageBitmap(e.target.files[0]), reglages: { ...Photos.REGLAGES } };
+        } catch {
+            note = 'Cette image est illisible. Essayez en JPEG ou en PNG.';
+            return pied();
+        }
+        note = '';
+        convertir(k);
+        dessiner();
+        voirPhoto(k);
+        montrer();
+    });
+    A.addEventListener('change', async e => {
+        if (e.target.id !== 'a-image') return;
+        const o = L()[ouvert],
+            F = [...e.target.files];
+        let rate = 0;
+        for (const f of F)
+            try {
+                const b = await createImageBitmap(f),
+                    k = Math.min(1, 1200 / b.width),
+                    t = document.createElement('canvas');
+                t.width = b.width * k;
+                t.height = b.height * k;
+                t.getContext('2d').drawImage(b, 0, 0, t.width, t.height);
+                o.images.push({ src: t.toDataURL('image/webp', 0.82), alt: '' });
+            } catch {
+                rate++;
+            }
+        dessiner();
+        maj();
+        if (rate) {
+            note = `${rate} image${rate > 1 ? 's' : ''} illisible${rate > 1 ? 's' : ''}. Essayez en JPEG ou en PNG.`;
+            pied();
+        }
+    });
+    A.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        const d = b.dataset,
+            l = L();
+        if ('quitte' in d) return basculer(false);
+        if (d.onglet) {
+            onglet = d.onglet;
+            ouvert = null;
+            dessiner();
+            montrer();
+        } else if (d.ouvre) {
+            ouvert = +d.ouvre;
+            dessiner();
+            $('.a-corps', A).scrollTop = 0;
+            montrer();
+        } else if ('retour' in d) {
+            ouvert = null;
+            viser(-1);
+            dessiner();
+        } else if (d.bouge) {
+            const [i, s] = d.bouge.split(',').map(Number);
+            [l[i], l[i + s]] = [l[i + s], l[i]];
+            dessiner();
+            maj();
+            const f = $(`[data-bouge="${i + s},${s}"]`, A);
+            f && !f.disabled && f.focus();
+        } else if ('ajoute' in d) {
+            l.push(
+                onglet === 'projets'
+                    ? {
+                          nom: 'Nouveau projet',
+                          objet: 'disquette',
+                          texte: 'Décrivez le projet en une phrase.',
+                          tags: ['Web'],
+                          lien: '',
+                          bouton: 'Voir le projet',
+                          images: [],
+                          role: '',
+                          obstacle: '',
+                          abandon: '',
+                          visible: true,
+                      }
+                    : { titre: 'Nouvel article', date: '', texte: '', visible: false },
+            );
+            ouvert = l.length - 1;
+            dessiner();
+            maj(montrer);
+            const f = $('.a-corps input', A);
+            f.focus();
+            f.select();
+        } else if ('supprime' in d) {
+            annule = { onglet, i: ouvert, o: l[ouvert] };
+            l.splice(ouvert, 1);
+            ouvert = null;
+            dessiner();
+            maj();
+        } else if ('annule' in d) {
+            (annule.onglet === 'projets' ? DATA.projets : DATA.articles).splice(annule.i, 0, annule.o);
+            if (annule.onglet === onglet && ouvert !== null && annule.i <= ouvert) ouvert++; // la fiche ouverte reste la même
+            annule = null;
+            dessiner();
+            maj();
+        } else if ('defait' in d) {
+            DATA = copie(enLigne);
+            ouvert = null;
+            for (const k in photos) delete photos[k];
+            poserPhotos();
+            dessiner();
+            maj();
+        } else if (d.origine) {
+            DATA.photos[d.origine] = null;
+            delete photos[d.origine];
+            poserPhotos();
+            dessiner();
+            voirPhoto(d.origine);
+        } else if ('sansimage' in d) {
+            l[ouvert].images.splice(+d.sansimage, 1);
+            dessiner();
+            maj();
+        } else if ('enligne' in d) {
+            if (DATA.projets.some(p => p.lien && !lienSur(p.lien))) {
+                note = 'Une adresse de projet est incomplète : elle doit commencer par https://';
+                return pied();
+            }
+            enregistrer();
+        } else if ('epoque' in d) {
+            epoque(retro());
+            pied();
+            montrer();
+        } else if ('voirSite' in d) {
+            html.classList.toggle('a-voir');
+            pied();
+        }
+    });
+    // ---------- GitHub ----------
+    const DEPOT = 'angelhydro/angelhydro.github.io',
+        BRANCHE = 'main',
+        API = `https://api.github.com/repos/${DEPOT}`;
+    let jeton = sessionStorage.getItem('admin-token');
+    const oublierJeton = () => {
+        jeton = null;
+        sessionStorage.removeItem('admin-token');
+    };
+    async function gh(chemin, options = {}) {
+        const r = await fetch(API + chemin, { cache: 'no-store', ...options, headers: { Authorization: `Bearer ${jeton}`, Accept: 'application/vnd.github+json' } });
+        if (r.status === 401) {
+            oublierJeton();
+            throw new Error('le jeton GitHub n’est plus valable. Cliquez de nouveau sur « Mettre en ligne » pour en donner un autre.');
+        }
+        if (!r.ok) throw new Error(`GitHub a répondu ${r.status}. ${(await r.json().catch(() => ({}))).message || ''}`);
+        return r.json();
+    }
+    const enBase64 = octets => {
+            let t = '';
+            for (const o of octets) t += String.fromCharCode(o);
+            return btoa(t);
+        },
+        deBase64 = t => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\n/g, '')), c => c.charCodeAt(0)));
+    const deposer = (chemin, contenu, message, sha) =>
+        gh(`/contents/${chemin}`, { method: 'PUT', body: JSON.stringify({ message, content: contenu, branch: BRANCHE, sha }) });
+    function demanderJeton() {
+        return new Promise(fini => {
+            const f = document.createElement('dialog');
+            f.id = 'jeton';
+            f.setAttribute('aria-labelledby', 'jeton-titre');
+            f.innerHTML = `<form method="dialog"><h2 id="jeton-titre">Votre jeton GitHub</h2><p>Il prouve que c’est bien vous. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Créez un jeton</a> limité au dépôt ${DEPOT}, avec l’accès « Contents : Read and write ». Il est oublié dès que vous quittez l’administration ou fermez l’onglet.</p><label>Jeton<input type="password" id="jeton-valeur" required autocomplete="off"></label><p class="a-erreur" role="alert"></p><div><button class="a-btn fort" value="ok">Valider</button><button class="a-btn" value="" formnovalidate>Annuler</button></div></form>`;
+            document.body.append(f);
+            $('form', f).addEventListener('submit', async e => {
+                if (e.submitter?.value !== 'ok') return;
+                e.preventDefault();
+                jeton = $('#jeton-valeur', f).value.trim();
+                try {
+                    if (!(await gh('')).permissions?.push) throw new Error('ce jeton ne peut pas écrire dans le dépôt.');
+                    sessionStorage.setItem('admin-token', jeton);
+                    f.close('ok');
+                } catch (err) {
+                    jeton = null;
+                    $('.a-erreur', f).textContent = 'Refusé : ' + raison(err);
+                }
+            });
+            f.addEventListener('close', () => {
+                f.remove();
+                fini(f.returnValue === 'ok');
+            });
+            f.showModal();
+        });
+    }
+    // remplace ce qui se trouve entre <!-- rendu:nom --> et <!-- /rendu:nom -->
+    function zone(source, nom, contenu) {
+        const a = `<!-- rendu:${nom} -->`,
+            b = `<!-- /rendu:${nom} -->`;
+        if (source.split(a).length < 2) throw new Error(`la zone « ${nom} » est introuvable dans index.html.`);
+        return source
+            .split(a)
+            .map((m, i) => {
+                if (!i) return m;
+                const j = m.indexOf(b);
+                if (j < 0) throw new Error(`la zone « ${nom} » n’est pas fermée.`);
+                return contenu + m.slice(j);
+            })
+            .join(a);
+    }
+    const lireContenu = source => JSON.parse(source.match(/<script type="application\/json" id="contenu">([\s\S]*?)<\/script>/)[1]);
+    // la page écrite vient du contenu donné, sans les copies locales d'images qui ne servent qu'à l'aperçu
+    function page(source, contenu = DATA) {
+        const avant = [DATA, LOCALES];
+        [DATA, LOCALES] = [contenu, {}];
+        try {
+            return ecrire(source);
+        } finally {
+            [DATA, LOCALES] = avant;
+        }
+    }
+    function ecrire(source) {
+        const T = DATA.textes,
+            json = JSON.stringify(DATA, null, 1).replace(/</g, '\\u003c');
+        return Object.entries({
+            contenu: `<script type="application/json" id="contenu">${json}</script>`,
+            accroche: esc(T.accroche),
+            retro: paras(T.retro),
+            moderne: paras(T.moderne),
+            projets: htmlProjets(),
+            blog: htmlBlog(),
+        }).reduce((s, [n, c]) => zone(s, n, c), source);
+    }
+    async function enregistrer() {
+        if (envoi || (!jeton && !(await demanderJeton()))) return;
+        envoi = true;
+        const dire = t => {
+            note = t;
+            pied();
+        };
+        const envoye = copie(); // ce qui change pendant l'envoi attendra le prochain
+        dire('Mise en ligne…');
+        try {
+            const f = await gh(`/contents/index.html?ref=${BRANCHE}`),
+                source = deBase64(f.content);
+            if (JSON.stringify(lireContenu(source)) !== JSON.stringify(enLigne))
+                throw new Error('le site a été modifié depuis l’ouverture de cette page. Attendez deux minutes, rechargez, puis refaites vos changements.');
+            for (const o of envoye.projets)
+                for (const m of o.images)
+                    if (m.src.startsWith('data:')) {
+                        const nom =
+                                (m.alt || o.nom || 'image')
+                                    .normalize('NFD')
+                                    .replace(/[\u0300-\u036f]/g, '')
+                                    .replace(/[^\w]+/g, '-')
+                                    .toLowerCase()
+                                    .slice(0, 40)
+                                    .replace(/^-|-$/g, '') || 'image',
+                            [type, corps] = m.src.split(','),
+                            chemin = `data/img/${nom}-${Date.now().toString(36)}.${type.match(/image\/(\w+)/)[1]}`;
+                        dire(`Envoi de l’image « ${m.alt || o.nom} »…`);
+                        await deposer(chemin, corps, `Ajout de l'image ${chemin} (mode administrateur)`);
+                        const local = (LOCALES[chemin] = m.src);
+                        for (const i of [envoye, DATA].flatMap(d => d.projets.flatMap(p => p.images))) if (i.src === local) i.src = chemin;
+                    }
+            await deposer('index.html', enBase64(new TextEncoder().encode(page(source, envoye))), 'Mise à jour du contenu (mode administrateur)', f.sha);
+            enLigne = envoye;
+            annule = null;
+            envoi = false;
+            dire('Enregistré. Le site sera à jour dans une à deux minutes.');
+        } catch (err) {
+            envoi = false;
+            dire('La page en ligne n’a pas changé : ' + raison(err));
+        }
+        if (A.hidden) oublierJeton(); // quittée pendant l'envoi
+    }
 
-// ---------- Démarrage ----------
-(async () => {
-    // Refuse de s'ouvrir dans un cadre (une autre page pourrait faire cliquer à l'aveugle sur « Enregistrer »)
-    if (window.top !== window) return;
-    // Styles dans un fichier : la CSP n'autorise pas les styles en ligne
-    const style = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'css/admin.css' });
-    await new Promise(r => { style.onload = style.onerror = r; document.head.append(style); });
-    if (!token && !(await askToken())) return;
-    document.documentElement.dataset.admin = '';
-    const bar = document.createElement('div');
-    bar.className = 'admin-bar';
-    bar.innerHTML = '<strong>Mode administrateur</strong><span role="status"></span>';
-    const saveButton = button('Enregistrer', () => save(bar), false);
-    saveButton.className = 'primary';
-    bar.append(
-        saveButton,
-        button('Oublier le jeton', () => { sessionStorage.removeItem('admin-token'); location.search = ''; }, false),
-        button('Quitter', () => { location.search = ''; }, false),
+    // un clic sur un projet dans l'aperçu ouvre sa fiche
+    document.addEventListener(
+        'click',
+        e => {
+            if (A.hidden || e.target.closest('#admin')) return;
+            const s = e.target.closest('.projet,#r-projets [data-p]');
+            if (!s || e.target.closest('a')) return;
+            e.stopPropagation();
+            e.preventDefault();
+            onglet = 'projets';
+            ouvert = DATA.projets.indexOf(projets()[s.dataset.p]);
+            dessiner();
+            if (retro()) viser(+s.dataset.p);
+        },
+        true,
     );
-    document.querySelector('nav').after(bar);
-    // Hauteur de la barre : les sections arrivent dessous, comme sous le header
-    new ResizeObserver(() => document.documentElement.style.setProperty('--admin-h', bar.offsetHeight + 'px')).observe(bar);
-    zones().forEach(({ el }) => enableEditing(el));
-    document.addEventListener('input', () => { dirty = true; });
-    addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
-})();
+    function basculer(oui) {
+        A.hidden = !oui;
+        if (!oui && !envoi) oublierJeton();
+        html.classList.toggle('admin', oui);
+        html.classList.toggle('etroit-admin', oui && html.clientWidth < 900);
+        html.classList.remove('a-voir');
+        if (!oui && location.hash === '#admin') history.replaceState(null, '', location.pathname + location.search);
+        mesurer();
+        remplir();
+        if (oui) {
+            dessiner();
+            montrer();
+        }
+    }
+    addEventListener('hashchange', () => {
+        if (location.hash === '#admin' && A.hidden) basculer(true);
+    });
+    addEventListener('beforeunload', e => {
+        if (change()) e.preventDefault();
+    });
+    window.pageAdmin = page; // aussi utilisé pour générer index.html hors ligne
+    if (location.hash === '#admin') basculer(true);
+}

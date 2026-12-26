@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="retro">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,396 +12,330 @@
     <meta property="og:url" content="https://angelhydro.github.io/">
     <meta property="og:title" content="Angel SANCHEZ · Développeur web">
     <meta property="og:description" content="Angel SANCHEZ, lycéen en NSI à Dijon : je crée des sites web sur mesure, soignés et accessibles. Projets, parcours et contact.">
-    <meta property="og:image" content="https://angelhydro.github.io/data/img/logo.webp">
+    <meta property="og:image" content="https://angelhydro.github.io/data/img/partage.png">
     <link rel="icon" href="data/img/favicon.png" type="image/png">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="stylesheet" href="css/style.css">
+    <noscript><link rel="stylesheet" href="css/sans-script.css"></noscript>
     <link rel="preload" href="data/fonts/pixelify-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="data/fonts/bitcount-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <script src="js/navigation.js" defer></script>
-    <script src="js/contact.js" defer></script>
-    <script src="js/fx.js" defer></script>
 </head>
 <body>
-    <a class="skip-link" href="#main">Aller au contenu</a>
 
-    <nav aria-label="Navigation principale">
-        <div class="logo">
-            <img src="data/img/logo.webp" width="338" height="329" alt="">
-            <a class="logo-name" href="#home">Angel SANCHEZ</a>
+<!-- ============ Époque rétro ============ -->
+<div id="retro">
+  <canvas id="monde" aria-hidden="true"></canvas>
+  <header class="barre">
+    <a class="marque" href="#accueil" data-etage="0">Angel SANCHEZ</a>
+    <nav aria-label="Menu"><a href="#a-propos" data-etage="1">À propos</a><a href="#projets" data-etage="2">Projets</a><a href="#contact" data-etage="3">Contact</a></nav>
+  </header>
+  <main id="couche">
+    <section class="piece" data-k="0" id="r-accueil">
+      <div class="titre">
+        <h1><span>Angel</span> <span>SANCHEZ</span></h1>
+        <p class="accroche" data-t="accroche"><!-- rendu:accroche -->Lycéen en NSI à Dijon, je crée des sites web sur mesure, soignés et accessibles.<!-- /rendu:accroche --></p>
+        <div class="actions"><button class="touche" data-aller="1">Entrer</button><button class="lien" data-aller="2">Voir mes projets</button><button class="lien" data-aller="3">Me contacter</button></div>
+      </div>
+    </section>
+    <section class="piece" data-k="1" id="r-apropos">
+      <div class="boite"><h2>À propos</h2><div data-t="retro"><!-- rendu:retro --><p>Je m’appelle Angel et le développement web me passionne. J’ai découvert ça en seconde, en cours de SNT. Bon, un petit peu avant, en troisième : j’avoue, j’ai menti.</p><p>J’aimais créer de petits programmes en Python qui ne servaient pas à grand-chose, mais qui étaient rigolos. Mon vieil ordinateur en a gardé quelques-uns.</p><!-- /rendu:retro --></div><div class="actions"><button class="touche petite" id="lire-carnet" hidden>Ouvrir le carnet</button></div></div>
+      <button class="objet" id="b-photo"><span>Changer la photo</span></button>
+      <button class="objet" id="b-ecran"><span>Lancer un programme</span></button>
+    </section>
+    <section class="piece" data-k="2" id="r-projets">
+      <div class="boite"><h2>Projets</h2><p>Chaque objet posé sur l’établi est un projet. Choisissez-en un pour l’ouvrir.<span id="astuce-banc" hidden> L’établi glisse sur le côté.</span></p><ul class="liste" id="r-liste"></ul></div>
+      <div id="r-objets"><div class="long"></div></div>
+    </section>
+    <section class="piece" data-k="3" id="r-contact">
+      <form class="boite" id="r-form" novalidate><input type="hidden" name="_subject" value="Nouveau message depuis le portfolio"><input type="text" name="_gotcha" hidden autocomplete="off" aria-label="Ne pas remplir">
+        <h2>Contact</h2>
+        <div class="duo"><label>Votre nom<input name="nom" id="r-nom" autocomplete="name" required></label><label>Votre email<input name="email" id="r-email" type="email" autocomplete="email" required></label></div>
+        <label>Sujet<select name="sujet" id="r-sujet"><option>Projet web</option><option>Stage ou alternance</option><option>Collaboration</option><option>Autre</option></select></label>
+        <label>Votre message<textarea name="message" id="r-message" rows="4" required></textarea></label>
+        <div class="actions"><button class="touche petite">Envoyer la lettre</button><a class="mentions" href="ml.html">Mentions légales</a><p class="etat" role="status"></p></div>
+      </form>
+    </section>
+    <section class="piece" data-k="4" id="r-epee">
+      <div class="legende-texte"><h2>L’épée</h2><p>On raconte qu’elle fait voyager dans le temps celui qui la retire de son socle.</p></div>
+      <div class="autel">
+        <div class="place-epee">
+<svg class="legende" viewBox="0 0 48 80" aria-hidden="true">
+    <defs>
+        <path id="lame-moderne" d="M22 19h4v4l2 2v45l-4 6l-4-6V25l2-2z"/>
+        <clipPath id="lame-decoupe"><use href="#lame-moderne"/></clipPath>
+        <linearGradient id="lame-biseau" x1="0" x2="1">
+            <stop offset="0" stop-color="#FFFFFF"/>
+            <stop offset="0.25" stop-color="#E2FAFD"/>
+            <stop offset="0.5" stop-color="#A6E6EE"/>
+            <stop offset="0.5" stop-color="#74C6D3"/>
+            <stop offset="1" stop-color="#3F8E9C"/>
+        </linearGradient>
+        <linearGradient id="lame-brillance" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0.35" stop-color="#FFFFFF" stop-opacity="0"/>
+            <stop offset="0.6" stop-color="#FFFFFF" stop-opacity="0.35"/>
+            <stop offset="0.8" stop-color="#FFFFFF" stop-opacity="0"/>
+        </linearGradient>
+        <filter id="lueur" x="-100%" y="-20%" width="300%" height="140%"><feGaussianBlur stdDeviation="2.6"/></filter>
+        <filter id="lueur-proche" x="-50%" y="-10%" width="200%" height="120%"><feGaussianBlur stdDeviation="0.8"/></filter>
+        <!-- lumière du socle : rayons qui s'éteignent en montant, halo blanc-bleu centré sur la fente -->
+        <linearGradient id="rayon" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#E6FDFF" stop-opacity=".85"/><stop offset="1" stop-color="#9FF3FF" stop-opacity="0"/></linearGradient>
+        <radialGradient id="halo-fente"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#C9F9FF" stop-opacity=".8"/><stop offset="1" stop-color="#7FE3F0" stop-opacity="0"/></radialGradient>
+        <!-- étincelle à 4 branches courbes -->
+        <path id="etincelle" d="M0-1.4Q0.2-0.2 1.4 0Q0.2 0.2 0 1.4Q-0.2 0.2-1.4 0Q-0.2-0.2 0-1.4z"/>
+    </defs>
+    <!-- lumière qui s'échappe de la fente : rayons en éventail derrière la lame (--force, réglée par app.js, en donne l'intensité) -->
+    <g class="lueur-socle" fill="url(#rayon)" filter="url(#lueur-proche)">
+        <path d="M20.5 54 13 31h3l6 23z"/>
+        <path d="M27.5 54 35 29h-3l-6 25z"/>
+        <path d="M22 54 18.5 20h2l2.5 34z"/>
+        <path d="M26 54 29.5 23h-2l-2.5 31z"/>
+    </g>
+    <g class="epee">
+        <!-- partie moderne : biseau lisse, arêtes fines et reflet -->
+        <use href="#lame-moderne" fill="#9FF3FF" opacity="0.55" filter="url(#lueur)"/>
+        <use href="#lame-moderne" fill="#E6FFFF" opacity="0.9" filter="url(#lueur-proche)"/>
+        <use href="#lame-moderne" fill="url(#lame-biseau)"/>
+        <use href="#lame-moderne" fill="url(#lame-brillance)"/>
+        <g clip-path="url(#lame-decoupe)" fill="none" stroke-width="0.25" stroke-linecap="round">
+            <path d="M24 25v46" stroke="#FFFFFF" stroke-opacity="0.7"/>
+            <path d="M20.9 26v43.7l3.1 4.6" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="0.35"/>
+            <path d="M27.1 26v43.7l-3.1 4.6" stroke="#2F5560" stroke-opacity="0.6"/>
+            <path d="M20 48l8-6v2.5l-8 6z" fill="#FFFFFF" fill-opacity="0.4" stroke="none"/>
+            <path d="M20 52.5l8-6v0.8l-8 6z" fill="#FFFFFF" fill-opacity="0.25" stroke="none"/>
+        </g>
+        <g fill="#FFFFFF">
+            <use href="#etincelle" transform="translate(16.5 41) scale(0.9)" opacity="0.9"/>
+            <use href="#etincelle" transform="translate(31.5 37) scale(0.7)" opacity="0.7"/>
+            <use href="#etincelle" transform="translate(32 47.5) scale(1.1)" opacity="0.85"/>
+            <use href="#etincelle" transform="translate(17 50) scale(0.6)" opacity="0.6"/>
+            <circle cx="30" cy="43" r="0.35" opacity="0.8"/>
+            <circle cx="18" cy="45.5" r="0.3" opacity="0.7"/>
+        </g>
+        <!-- partie rétro : palette 8 bits (3 couleurs), tramage et contour de sprite ;
+             les colonnes s'arrêtent à des hauteurs différentes -->
+        <g shape-rendering="crispEdges">
+            <path fill="#1E1A24" d="M21 22h1v1h-1zM20 23h1v1h-1zM19 24h1v13h-1zM26 22h1v1h-1zM27 23h1v1h-1zM28 24h1v9h-1z"/>
+            <path fill="#E8F8FA" d="M20 24h1v13h-1zM21 23h1v1h-1zM21 25h1v1h-1zM21 27h1v1h-1zM21 29h1v1h-1zM21 31h1v1h-1zM21 33h1v1h-1zM21 40h1v1h-1z"/>
+            <path fill="#7FB8C4" d="M21 24h1v1h-1zM21 26h1v1h-1zM21 28h1v1h-1zM21 30h1v1h-1zM21 32h1v1h-1zM22 19h1v19h-1zM23 19h1v1h-1zM23 21h1v1h-1zM23 23h1v1h-1zM23 25h1v1h-1zM23 27h1v1h-1zM23 29h1v1h-1zM23 31h1v1h-1zM23 34h1v1h-1zM22 40h1v1h-1z"/>
+            <path fill="#3E6E7A" d="M23 20h1v1h-1zM23 22h1v1h-1zM23 24h1v1h-1zM23 26h1v1h-1zM23 28h1v1h-1zM23 30h1v1h-1zM24 19h1v17h-1zM25 19h1v12h-1zM25 33h1v1h-1zM26 23h1v12h-1zM26 38h1v1h-1zM27 24h1v9h-1zM27 35h1v1h-1z"/>
+            <!-- bagues dorées sous la garde -->
+            <path fill="#EBC06A" d="M21 19h1v2h-1zM26 19h1v2h-1z"/>
+            <!-- garde : coupe centrale et ailes d'oiseau inclinées (attache basse, bout extérieur haut),
+                 3 plumes à 45° séparées par des vides, la plus extérieure est la plus longue -->
+            <path fill="#4453C4" d="M14 10h2v1h-2zM32 10h2v1h-2zM13 11h4v1h-4zM21 11h6v1h-6zM31 11h4v1h-4zM12 12h2v1h-2zM15 12h3v1h-3zM20 12h8v1h-8zM30 12h3v1h-3zM34 12h2v1h-2zM12 13h1v1h-1zM14 13h5v1h-5zM20 13h8v1h-8zM29 13h5v1h-5zM35 13h1v1h-1zM13 14h3v1h-3zM17 14h14v1h-14zM32 14h3v1h-3zM12 15h3v1h-3zM18 15h12v1h-12zM33 15h3v1h-3zM12 16h2v1h-2zM20 16h8v1h-8zM34 16h2v1h-2zM21 17h6v1h-6zM22 18h4v1h-4zM23 19h2v1h-2z"/>
+            <path fill="#7F8EF0" d="M14 10h2v1h-2zM32 10h2v1h-2zM13 11h1v1h-1zM16 11h1v1h-1zM21 11h6v1h-6zM31 11h1v1h-1zM34 11h1v1h-1zM12 12h1v1h-1zM17 12h1v1h-1zM20 12h1v1h-1zM30 12h1v1h-1zM35 12h1v1h-1zM18 13h1v1h-1zM20 13h1v1h-1zM29 13h1v1h-1zM19 14h1v1h-1zM28 14h1v1h-1zM19 15h1v1h-1z"/>
+            <path fill="#232A70" d="M15 12h1v1h-1zM27 12h1v1h-1zM32 12h1v1h-1zM14 13h1v1h-1zM27 13h1v1h-1zM33 13h1v1h-1zM13 14h1v1h-1zM17 14h1v1h-1zM28 14h1v1h-1zM30 14h1v1h-1zM34 14h1v1h-1zM18 15h2v1h-2zM28 15h2v1h-2zM12 16h2v1h-2zM27 16h1v1h-1zM34 16h2v1h-2zM26 17h1v1h-1zM25 18h1v1h-1zM24 19h1v1h-1z"/>
+            <!-- gemme en losange -->
+            <path fill="#FFE680" d="M23 14h2v1h-2zM22 15h2v1h-2z"/>
+            <path fill="#F59A2A" d="M24 15h2v1h-2zM22 16h2v1h-2z"/>
+            <path fill="#C46E12" d="M24 16h2v1h-2zM23 17h2v1h-2z"/>
+            <!-- poignée à croisillons -->
+            <path fill="#1F5C3A" d="M22 5h4v1h-4zM22 6h4v1h-4zM22 7h4v1h-4zM22 8h4v1h-4zM22 9h4v1h-4zM22 10h4v1h-4z"/>
+            <path fill="#4FA36B" d="M22 5h1v1h-1zM25 5h1v1h-1zM23 6h2v1h-2zM22 7h1v1h-1zM25 7h1v1h-1zM23 8h2v1h-2zM22 9h1v1h-1zM25 9h1v1h-1zM23 10h2v1h-2z"/>
+            <!-- pommeau -->
+            <path fill="#4453C4" d="M23 0h2v1h-2zM22 1h4v1h-4zM21 2h6v1h-6zM21 3h6v1h-6zM22 4h4v1h-4z"/>
+            <path fill="#7F8EF0" d="M23 0h1v1h-1zM22 1h1v1h-1zM21 2h1v1h-1zM21 3h1v1h-1z"/>
+            <path fill="#232A70" d="M25 1h1v1h-1zM26 2h1v1h-1zM26 3h1v1h-1zM25 4h1v1h-1z"/>
+        </g>
+    </g>
+    <!-- socle de pierre, 100 % pixel -->
+    <g shape-rendering="crispEdges">
+        <path class="socle" d="M10 54h28v6H10zM6 60h36v7H6zM2 67h44v9H2z"/>
+        <path class="socle-clair" d="M10 54h28v1H10zM6 60h36v1H6zM2 67h44v1H2z"/>
+        <path class="socle-ombre" d="M10 59h28v1H10zM6 66h36v1H6zM2 75h44v1H2zM14 62h1v2h-1zM15 64h1v1h-1zM34 69h1v3h-1zM33 72h1v1h-1zM28 56h1v2h-1z"/>
+        <path class="ep-sombre" d="M20 54h8v1h-8z"/>
+        <path class="ep-or" d="M23 62h2v1h-2zM22 63h1v2h-1zM25 63h1v2h-1zM23 65h2v1h-2zM12 71h3v1h-3zM33 71h3v1h-3z"/>
+        <!-- végétation : mousse, lierre, herbe, fleurs, racines -->
+        <path class="racine" d="M1 74h2v1H1zM0 75h1v1H0zM45 74h2v1h-2zM47 75h1v1h-1z"/>
+        <path class="mousse-sombre" d="M10 53h4v2h-4zM31 53h7v1h-7zM6 59h5v2H6zM35 59h7v1h-7zM2 66h6v2H2zM39 66h7v2h-7zM10 55h1v3h-1zM41 61h1v3h-1zM2 68h1v4H2zM7 61h1v5H7zM6 66h1v4H6zM5 70h1v4H5zM40 68h1v6h-1zM0 76h48v4H0z"/>
+        <path class="mousse" d="M11 52h2v1h-2zM33 52h3v1h-3zM7 58h3v1H7zM37 58h3v1h-3zM3 65h3v1H3zM41 65h3v1h-3zM16 53h2v1h-2zM26 59h3v1h-3zM0 75h3v1H0zM9 75h4v1H9zM20 75h6v1h-6zM34 75h5v1h-5zM44 75h4v1h-4zM1 72h1v4H1zM4 73h1v3H4zM12 73h1v3h-1zM15 74h1v2h-1zM17 74h1v2h-1zM27 73h1v3h-1zM31 74h1v2h-1zM37 72h1v4h-1zM43 73h1v3h-1zM46 72h1v4h-1z"/>
+        <path class="mousse-claire" d="M12 52h1v1h-1zM34 52h1v1h-1zM8 58h1v1H8zM38 58h1v1h-1zM4 65h1v1H4zM42 65h1v1h-1zM8 62h1v1H8zM6 64h1v1H6zM4 68h2v1H4zM6 71h1v1H6zM41 69h1v1h-1zM39 71h1v1h-1zM2 74h1v2H2zM5 71h1v5H5zM13 75h1v1h-1zM22 74h1v2h-1zM29 75h1v1h-1zM38 74h1v2h-1zM45 74h1v2h-1z"/>
+        <path class="ep-or" d="M5 70h1v1H5zM38 71h1v1h-1zM22 73h1v1h-1z"/>
+        <path class="fleur-violette" d="M43 72h1v1h-1zM15 73h1v1h-1z"/>
+    </g>
+    <!-- touffes de mousse au pied de la lame : posées sur le socle, elles restent quand l'épée part -->
+    <g shape-rendering="crispEdges">
+        <path class="mousse-sombre" d="M19 52h3v2h-3zM26 52h4v2h-4z"/>
+        <path class="mousse" d="M20 51h1v1h-1zM27 51h2v1h-2z"/>
+        <path class="mousse-claire" d="M28 50h1v1h-1z"/>
+    </g>
+    <!-- lueur posée sur la fente, devant la pierre : le trait clair marque l'endroit où la lame s'enfonce -->
+    <g class="lueur-fente">
+        <ellipse cx="24" cy="54.5" rx="10" ry="3.2" fill="url(#halo-fente)" filter="url(#lueur-proche)"/>
+        <rect x="19" y="54" width="10" height="0.8" fill="#F4FFFF"/>
+    </g>
+    <!-- lierre enroulé autour de la lame : il cache en partie la zone moderne et disparaît avec l'épée -->
+    <g class="lierre-epee" shape-rendering="crispEdges">
+        <path class="mousse-sombre" d="M21 51h1v1h-1zM22 50h2v1h-2zM24 49h1v1h-1zM25 48h1v1h-1zM26 47h2v1h-2zM28 46h1v1h-1zM20 44h1v1h-1zM21 43h1v1h-1zM22 42h2v1h-2zM24 41h1v1h-1zM25 40h1v1h-1z"/>
+        <path class="mousse" d="M20 49h2v1h-2zM26 45h2v1h-2zM29 46h1v1h-1zM19 43h1v2h-1zM23 40h2v1h-2z"/>
+        <path class="mousse-claire" d="M21 48h1v1h-1zM27 44h1v1h-1zM24 39h1v1h-1z"/>
+    </g>
+</svg>
         </div>
-
-        <ul class="nav-links" id="menu">
-            <li><a href="#about"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>À propos</span></a></li>
-            <li><a href="#portfolio"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>Portfolio</span></a></li>
-            <li><a href="#contact"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14"/><path d="M3 7l9 6 9-6"/></svg><span>Contact</span></a></li>
-            <li><a class="nav-cta-button" href="#blog"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg><span>Blog</span></a></li>
-        </ul>
-    </nav>
-
-    <main id="main" tabindex="-1">
-    <!-- Section Home -->
-    <div class="home" id="home">
-        <canvas class="hero-fx" data-fond="mixte" aria-hidden="true"></canvas>
-        <div class="home-content">
-            <img src="data/img/logo.webp" width="338" height="329" fetchpriority="high" alt="" class="scale-in">
-            <div class="hero-text">
-                <!-- edit:accueil -->
-                <h1 class="fade-in">Angel SANCHEZ <br> <span>Développeur</span></h1>
-                <p class="hero-tagline fade-in">Lycéen en NSI à Dijon, je crée des sites web sur mesure, soignés et accessibles.</p>
-                <!-- /edit:accueil -->
-                <p class="hero-term fade-in" aria-hidden="true"><span class="hero-prompt">angel@dijon:~$</span> <span class="typed"></span></p>
-                <div class="hero-cta fade-in">
-                    <a href="#portfolio">Voir mes projets</a>
-                    <a href="#contact">Me contacter</a>
-                </div>
-            </div>
-        </div>
-        <a class="press-start" href="#about">Appuyez sur Start</a>
-    </div>
-
-    <!-- Section About -->
-    <div class="about" id="about">
-        <!-- edit:apropos -->
-        <h2 class="fade-in">À propos</h2>
-        <div class="about-content">
-            <div class="moi">
-                <p class="slide-up">Je m'appelle Angel SANCHEZ, je suis un lycéen passionné par le développement web. J'ai découvert cette passion en seconde, pendant les cours de SNT (bon, un p’tit peu avant, en troisième… j’avoue, j’ai menti 🤭). J’aimais créer de petits programmes en Python qui ne servaient pas forcément à grand-chose, mais qui étaient rigolos.</p>
-                <p class="slide-up">J’ai décidé de continuer dans cette voie, et pour mon stage de seconde, j’ai passé deux semaines dans une agence de développement web (elle s'appelle <i>MagicWeb</i> si ça vous intéresse, vous pouvez jeter un coup d’œil : leurs projets sont hyper qualitatifs, et l’équipe est au top 👍).</p>
-            </div>
-            <img src="data/img/moi1.webp" width="600" height="450" loading="lazy" decoding="async" alt="Angel petit, coiffé d'une perruque en laine" class="scale-in">
-        </div>
-        <div class="about-content2">
-            <img src="data/img/moi.webp" width="600" height="693" loading="lazy" decoding="async" alt="Portrait d'Angel" class="scale-in">
-            <p class="slide-up">C’est là que j’ai compris que le développement web, ce n’était pas seulement "faire le site internet des clients" (en fait, si… mais il y a encore beaucoup de travail derrière, et on peut se spécialiser bien plus que simplement en tant que "développeur web"). J’ai donc choisi la spécialité NSI (<strong>N</strong>umérique et <strong>S</strong>ciences de l’<strong>I</strong>nformatique) pour continuer dans cette optique. Pendant l’année, j’ai fait quelques projets en Python, dont <i>les Trophées NSI</i> (on a gagné un prix… mais entre nous, c’était pas mérité 😂). Mais surtout, j’ai continué le développement web en créant un site pour le club couture de mon lycée : <a href="https://clubcouture.github.io/" target="_blank" rel="noopener">clubcouture.github.io<span class="sr-only"> (nouvel onglet)</span></a> (jugez pas, j’ai pas les sous pour payer un hébergeur 😅).</p>
-        </div>
-        <p class="slide-up">Globalement, mon objectif pour le moment, c’est de me construire un joli portfolio et de consolider mes connaissances en développement web. C’est pour ça que je cherche avant tout à mettre en avant la satisfaction client, tout en continuant à progresser. L’idée, c’est que ça vous plaise en priorité — je préfère ça à me faire un super portfolio rempli de clients pas contents, ce serait un peu contre-productif, donc bof 🙃.</p>
-        <!-- /edit:apropos -->
-    </div>
-
-    <!-- Section Portfolio -->
-    <div class="portfolio" id="portfolio">
-        <h2 class="fade-in">Portfolio</h2>
-        <div class="portfolio-content">
-            <div class="portfolio-filters" role="group" aria-label="Filtrer les projets">
-                <button class="filter-btn active stagger-item" data-filter="all" aria-pressed="true">Tous</button>
-                <button class="filter-btn stagger-item" data-filter="web" aria-pressed="false">Web</button>
-                <button class="filter-btn stagger-item" data-filter="python" aria-pressed="false">Python</button>
-            </div>
-            <div class="portfolio-grid">
-                <!-- edit:projets -->
-                <div class="project-card" data-category="web">
-                    <div class="project-image">
-                        <img src="data/img/club_couture.webp" width="768" height="768" loading="lazy" decoding="async" alt="Aperçu du site du Club Couture">
-                        <div class="project-overlay">
-                            <a href="https://clubcouture.github.io/" target="_blank" rel="noopener" class="project-link">
-                                <span>Voir le site Club Couture</span><span class="sr-only"> (nouvel onglet)</span>
-                            </a>
-                        </div>
-                    </div>
-                    <div class="project-info">
-                        <h3>Club Couture</h3>
-                        <p>Site web pour le club couture de mon lycée, développé avec HTML, CSS et JavaScript.</p>
-                        <div class="project-tags">
-                            <span class="tag">HTML</span>
-                            <span class="tag">CSS</span>
-                            <span class="tag">JavaScript</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="project-card" data-category="python">
-                    <div class="project-image">
-                        <img src="data/img/rytmix.webp" width="500" height="500" loading="lazy" decoding="async" alt="Logo du projet RytMix">
-                    </div>
-                    <div class="project-info">
-                        <h3>Trophées NSI</h3>
-                        <p>Projet Python réalisé en classe de NSI, lauréat d'un prix aux Trophées NSI.</p>
-                        <div class="project-tags">
-                            <span class="tag">Python</span>
-                            <span class="tag">NSI</span>
-                            <span class="tag">Algorithmes</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="project-card" data-category="web">
-                    <div class="project-image">
-                        <img src="data/img/logo.webp" width="338" height="329" loading="lazy" decoding="async" alt="">
-                        <div class="project-overlay">
-                            <a href="https://github.com/angelhydro/angelhydro.github.io" target="_blank" rel="noopener" class="project-link">
-                                <span>Voir le code du portfolio</span><span class="sr-only"> (nouvel onglet)</span>
-                            </a>
-                        </div>
-                    </div>
-                    <div class="project-info">
-                        <h3>Portfolio Personnel</h3>
-                        <p>Ce site portfolio développé avec une approche moderne et responsive.</p>
-                        <div class="project-tags">
-                            <span class="tag">HTML</span>
-                            <span class="tag">CSS</span>
-                            <span class="tag">JavaScript</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- /edit:projets -->
-            </div>
-        </div>
-    </div>
-
-    <div class="contact" id="contact">
-        <h2 class="fade-in">Contact</h2>
-        <div class="contact-content">
-            <div class="contact-info">
-                <h3 class="slide-up">Parlons de votre projet&nbsp;!</h3>
-                <p class="slide-up">Vous avez une idée ? Un projet web à réaliser ? N'hésitez pas à me contacter !</p>
-                
-                <div class="contact-details">
-                    <div class="contact-item slide-up">
-                        <div class="contact-icon" aria-hidden="true"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path d="M1 3h14v10H1zM2 4v1h1v1h1v1h1v1h1v1h4V8h1V7h1V6h1V5h1V4zm0 3v5h12V7h-1v1h-1v1h-1v1H5V9H4V8H3V7z"/></svg></div>
-                        <div>
-                            <h4>Email</h4>
-                            <p><a href="mailto:sanchez.angel.contact@proton.me">sanchez.angel.contact<wbr>@proton.me</a></p>
-                        </div>
-                    </div>
-                    
-                    <div class="contact-item slide-up">
-                        <div class="contact-icon" aria-hidden="true"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path d="M4 1h8v14H4zm1 2v9h6V3zm2 10v1h2v-1z"/></svg></div>
-                        <div>
-                            <h4>Téléphone</h4>
-                            <p><a href="tel:">numéro retiré</a></p>
-                        </div>
-                    </div>
-                    
-                    <a target="_blank" rel="noopener" aria-label="Localisation : Dijon, France (ouvre Google Maps dans un nouvel onglet)" href="https://www.google.com/maps/place/Dijon">
-                        <div class="contact-item slide-up">
-                            <div class="contact-icon" aria-hidden="true"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path d="M6 1h4v1h1v1h1v5h-1v2h-1v2H9v2H7v-2H6v-2H5V8H4V3h1V2h1zm1 3v3h2V4z"/></svg></div>
-                            <div>
-                                <h4>Localisation</h4>
-                                <p>Dijon, France</p>
-                            </div>
-                        </div>
-                    </a>
-                </div>
-            </div>
-            
-            <form class="contact-form slide-up" id="contactForm" action="" method="POST" novalidate>
-                <p class="form-hint">Les champs marqués d'un * sont obligatoires.</p>
-                <input type="hidden" name="_subject" value="Nouveau message depuis le portfolio">
-                <input type="text" name="_gotcha" hidden autocomplete="off">
-                <div class="form-group">
-                    <label for="name">Nom complet *</label>
-                    <input type="text" id="name" name="name" autocomplete="name" required>
-                </div>
-                
-                <div class="form-group">
-                    <label for="email">Email *</label>
-                    <input type="email" id="email" name="email" autocomplete="email" required>
-                </div>
-                
-                <div class="form-group">
-                    <label for="subject">Sujet *</label>
-                    <select id="subject" name="subject" required>
-                        <option value="">Choisissez un sujet</option>
-                        <option value="projet-web">Projet web</option>
-                        <option value="stage">Stage/Alternance</option>
-                        <option value="collaboration">Collaboration</option>
-                        <option value="autre">Autre</option>
-                    </select>
-                </div>
-                
-                <div class="form-group">
-                    <label for="message">Message *</label>
-                    <textarea id="message" name="message" rows="6" required placeholder="Décrivez votre projet, vos besoins..."></textarea>
-                </div>
-                
-                <button type="submit" class="submit-btn">
-                    <span class="btn-text">Envoyer le message</span>
-                    <span class="btn-loading">Envoi en cours...</span>
-                </button>
-            </form>
-        </div>
-    </div>
-
-    <div class="blog" id="blog">
-        <h2 class="fade-in">Blog</h2>
-        <div class="blog-content">
-            <div class="blog-grid">
-                <!-- edit:blog -->
-                <article class="blog-card stagger-item">
-                    <span class="blog-date">Bientôt</span>
-                    <h3>Mon stage chez MagicWeb</h3>
-                    <p>Deux semaines dans une agence de développement web : ce que j'y ai appris et ce qui m'a donné envie de continuer.</p>
-                    <div class="project-tags">
-                        <span class="tag">Stage</span>
-                        <span class="tag">Web</span>
-                    </div>
-                </article>
-                <article class="blog-card stagger-item">
-                    <span class="blog-date">Bientôt</span>
-                    <h3>Le site du Club Couture</h3>
-                    <p>Les coulisses du site du club couture de mon lycée, de la première idée à la mise en ligne sur GitHub Pages.</p>
-                    <div class="project-tags">
-                        <span class="tag">HTML</span>
-                        <span class="tag">CSS</span>
-                        <span class="tag">JavaScript</span>
-                    </div>
-                </article>
-                <article class="blog-card stagger-item">
-                    <span class="blog-date">Bientôt</span>
-                    <h3>Les Trophées NSI</h3>
-                    <p>Retour sur notre projet Python et sur ce fameux prix (pas vraiment mérité, on est d'accord).</p>
-                    <div class="project-tags">
-                        <span class="tag">Python</span>
-                        <span class="tag">NSI</span>
-                    </div>
-                </article>
-                <!-- /edit:blog -->
-            </div>
-        </div>
-    </div>
-
-    </main>
-    <footer>
-        <!-- Barre de vie : 3 cœurs qui se vident quart par quart quand on maintient Espace près de l'épée (fx.js) -->
-        <!-- Invite de départ (rétro) : texte clavier ou tactile selon l'appareil (CSS) -->
-        <p class="invite-retirer"><span class="si-clavier">Maintenez <kbd>Espace</kbd> pour retirer l’épée</span><span class="si-tactile">Maintenez l’épée appuyée pour la retirer</span></p>
+        <button class="prise" id="prise-r" aria-label="Maintenir pour retirer l’épée"></button>
         <div class="coeurs" aria-hidden="true"><i></i><i></i><i></i></div>
-        <!-- Invite affichée quand l'épée est retirée : A la replante (fx.js) -->
-        <p class="invite-replanter"><span class="si-clavier">Appuyez sur <kbd>A</kbd> pour replanter l’épée</span><span class="si-tactile">Touchez le socle pour replanter l’épée</span></p>
-        <!-- Annonce du changement d'époque pour les lecteurs d'écran (fx.js) -->
-        <p class="sr-only" role="status" id="annonce-epoque"></p>
-        <!-- Épée de légende dans son socle (easter egg, piloté par fx.js).
-             Épée : manche, garde et haut de la lame en pixels (rétro) ; le reste de la lame en vectoriel lisse (moderne),
-             avec une frontière irrégulière, comme si les pixels s'effritaient.
-             Socle et végétation : 100 % pixel, couleurs en aplat. -->
-        <svg class="legende" viewBox="0 0 48 80" aria-hidden="true">
-            <defs>
-                <path id="lame-moderne" d="M22 19h4v4l2 2v45l-4 6l-4-6V25l2-2z"/>
-                <clipPath id="lame-decoupe"><use href="#lame-moderne"/></clipPath>
-                <linearGradient id="lame-biseau" x1="0" x2="1">
-                    <stop offset="0" stop-color="#FFFFFF"/>
-                    <stop offset="0.25" stop-color="#E2FAFD"/>
-                    <stop offset="0.5" stop-color="#A6E6EE"/>
-                    <stop offset="0.5" stop-color="#74C6D3"/>
-                    <stop offset="1" stop-color="#3F8E9C"/>
-                </linearGradient>
-                <linearGradient id="lame-brillance" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0.35" stop-color="#FFFFFF" stop-opacity="0"/>
-                    <stop offset="0.6" stop-color="#FFFFFF" stop-opacity="0.35"/>
-                    <stop offset="0.8" stop-color="#FFFFFF" stop-opacity="0"/>
-                </linearGradient>
-                <filter id="lueur" x="-100%" y="-20%" width="300%" height="140%"><feGaussianBlur stdDeviation="2.6"/></filter>
-                <filter id="lueur-proche" x="-50%" y="-10%" width="200%" height="120%"><feGaussianBlur stdDeviation="0.8"/></filter>
-                <!-- lumière du socle : rayons qui s'éteignent en montant, halo blanc-bleu centré sur la fente -->
-                <linearGradient id="rayon" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#E6FDFF" stop-opacity=".85"/><stop offset="1" stop-color="#9FF3FF" stop-opacity="0"/></linearGradient>
-                <radialGradient id="halo-fente"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#C9F9FF" stop-opacity=".8"/><stop offset="1" stop-color="#7FE3F0" stop-opacity="0"/></radialGradient>
-                <!-- étincelle à 4 branches courbes -->
-                <path id="etincelle" d="M0-1.4Q0.2-0.2 1.4 0Q0.2 0.2 0 1.4Q-0.2 0.2-1.4 0Q-0.2-0.2 0-1.4z"/>
-            </defs>
-            <!-- lumière qui s'échappe de la fente : rayons en éventail derrière la lame (fx.js en règle l'intensité) -->
-            <g class="lueur-socle" fill="url(#rayon)" filter="url(#lueur-proche)">
-                <path d="M20.5 54 13 31h3l6 23z"/>
-                <path d="M27.5 54 35 29h-3l-6 25z"/>
-                <path d="M22 54 18.5 20h2l2.5 34z"/>
-                <path d="M26 54 29.5 23h-2l-2.5 31z"/>
-            </g>
-            <g class="epee">
-                <!-- partie moderne : biseau lisse, arêtes fines et reflet -->
-                <use href="#lame-moderne" fill="#9FF3FF" opacity="0.55" filter="url(#lueur)"/>
-                <use href="#lame-moderne" fill="#E6FFFF" opacity="0.9" filter="url(#lueur-proche)"/>
-                <use href="#lame-moderne" fill="url(#lame-biseau)"/>
-                <use href="#lame-moderne" fill="url(#lame-brillance)"/>
-                <g clip-path="url(#lame-decoupe)" fill="none" stroke-width="0.25" stroke-linecap="round">
-                    <path d="M24 25v46" stroke="#FFFFFF" stroke-opacity="0.7"/>
-                    <path d="M20.9 26v43.7l3.1 4.6" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="0.35"/>
-                    <path d="M27.1 26v43.7l-3.1 4.6" stroke="#2F5560" stroke-opacity="0.6"/>
-                    <path d="M20 48l8-6v2.5l-8 6z" fill="#FFFFFF" fill-opacity="0.4" stroke="none"/>
-                    <path d="M20 52.5l8-6v0.8l-8 6z" fill="#FFFFFF" fill-opacity="0.25" stroke="none"/>
-                </g>
-                <g fill="#FFFFFF">
-                    <use href="#etincelle" transform="translate(16.5 41) scale(0.9)" opacity="0.9"/>
-                    <use href="#etincelle" transform="translate(31.5 37) scale(0.7)" opacity="0.7"/>
-                    <use href="#etincelle" transform="translate(32 47.5) scale(1.1)" opacity="0.85"/>
-                    <use href="#etincelle" transform="translate(17 50) scale(0.6)" opacity="0.6"/>
-                    <circle cx="30" cy="43" r="0.35" opacity="0.8"/>
-                    <circle cx="18" cy="45.5" r="0.3" opacity="0.7"/>
-                </g>
-                <!-- partie rétro : palette 8 bits (3 couleurs), tramage et contour de sprite ;
-                     les colonnes s'arrêtent à des hauteurs différentes -->
-                <g shape-rendering="crispEdges">
-                    <path fill="#1E1A24" d="M21 22h1v1h-1zM20 23h1v1h-1zM19 24h1v13h-1zM26 22h1v1h-1zM27 23h1v1h-1zM28 24h1v9h-1z"/>
-                    <path fill="#E8F8FA" d="M20 24h1v13h-1zM21 23h1v1h-1zM21 25h1v1h-1zM21 27h1v1h-1zM21 29h1v1h-1zM21 31h1v1h-1zM21 33h1v1h-1zM21 40h1v1h-1z"/>
-                    <path fill="#7FB8C4" d="M21 24h1v1h-1zM21 26h1v1h-1zM21 28h1v1h-1zM21 30h1v1h-1zM21 32h1v1h-1zM22 19h1v19h-1zM23 19h1v1h-1zM23 21h1v1h-1zM23 23h1v1h-1zM23 25h1v1h-1zM23 27h1v1h-1zM23 29h1v1h-1zM23 31h1v1h-1zM23 34h1v1h-1zM22 40h1v1h-1z"/>
-                    <path fill="#3E6E7A" d="M23 20h1v1h-1zM23 22h1v1h-1zM23 24h1v1h-1zM23 26h1v1h-1zM23 28h1v1h-1zM23 30h1v1h-1zM24 19h1v17h-1zM25 19h1v12h-1zM25 33h1v1h-1zM26 23h1v12h-1zM26 38h1v1h-1zM27 24h1v9h-1zM27 35h1v1h-1z"/>
-                    <!-- bagues dorées sous la garde -->
-                    <path fill="#EBC06A" d="M21 19h1v2h-1zM26 19h1v2h-1z"/>
-                    <!-- garde : coupe centrale et ailes d'oiseau inclinées (attache basse, bout extérieur haut),
-                         3 plumes à 45° séparées par des vides, la plus extérieure est la plus longue -->
-                    <path fill="#4453C4" d="M14 10h2v1h-2zM32 10h2v1h-2zM13 11h4v1h-4zM21 11h6v1h-6zM31 11h4v1h-4zM12 12h2v1h-2zM15 12h3v1h-3zM20 12h8v1h-8zM30 12h3v1h-3zM34 12h2v1h-2zM12 13h1v1h-1zM14 13h5v1h-5zM20 13h8v1h-8zM29 13h5v1h-5zM35 13h1v1h-1zM13 14h3v1h-3zM17 14h14v1h-14zM32 14h3v1h-3zM12 15h3v1h-3zM18 15h12v1h-12zM33 15h3v1h-3zM12 16h2v1h-2zM20 16h8v1h-8zM34 16h2v1h-2zM21 17h6v1h-6zM22 18h4v1h-4zM23 19h2v1h-2z"/>
-                    <path fill="#7F8EF0" d="M14 10h2v1h-2zM32 10h2v1h-2zM13 11h1v1h-1zM16 11h1v1h-1zM21 11h6v1h-6zM31 11h1v1h-1zM34 11h1v1h-1zM12 12h1v1h-1zM17 12h1v1h-1zM20 12h1v1h-1zM30 12h1v1h-1zM35 12h1v1h-1zM18 13h1v1h-1zM20 13h1v1h-1zM29 13h1v1h-1zM19 14h1v1h-1zM28 14h1v1h-1zM19 15h1v1h-1z"/>
-                    <path fill="#232A70" d="M15 12h1v1h-1zM27 12h1v1h-1zM32 12h1v1h-1zM14 13h1v1h-1zM27 13h1v1h-1zM33 13h1v1h-1zM13 14h1v1h-1zM17 14h1v1h-1zM28 14h1v1h-1zM30 14h1v1h-1zM34 14h1v1h-1zM18 15h2v1h-2zM28 15h2v1h-2zM12 16h2v1h-2zM27 16h1v1h-1zM34 16h2v1h-2zM26 17h1v1h-1zM25 18h1v1h-1zM24 19h1v1h-1z"/>
-                    <!-- gemme en losange -->
-                    <path fill="#FFE680" d="M23 14h2v1h-2zM22 15h2v1h-2z"/>
-                    <path fill="#F59A2A" d="M24 15h2v1h-2zM22 16h2v1h-2z"/>
-                    <path fill="#C46E12" d="M24 16h2v1h-2zM23 17h2v1h-2z"/>
-                    <!-- poignée à croisillons -->
-                    <path fill="#1F5C3A" d="M22 5h4v1h-4zM22 6h4v1h-4zM22 7h4v1h-4zM22 8h4v1h-4zM22 9h4v1h-4zM22 10h4v1h-4z"/>
-                    <path fill="#4FA36B" d="M22 5h1v1h-1zM25 5h1v1h-1zM23 6h2v1h-2zM22 7h1v1h-1zM25 7h1v1h-1zM23 8h2v1h-2zM22 9h1v1h-1zM25 9h1v1h-1zM23 10h2v1h-2z"/>
-                    <!-- pommeau -->
-                    <path fill="#4453C4" d="M23 0h2v1h-2zM22 1h4v1h-4zM21 2h6v1h-6zM21 3h6v1h-6zM22 4h4v1h-4z"/>
-                    <path fill="#7F8EF0" d="M23 0h1v1h-1zM22 1h1v1h-1zM21 2h1v1h-1zM21 3h1v1h-1z"/>
-                    <path fill="#232A70" d="M25 1h1v1h-1zM26 2h1v1h-1zM26 3h1v1h-1zM25 4h1v1h-1z"/>
-                </g>
-            </g>
-            <!-- socle de pierre, 100 % pixel -->
-            <g shape-rendering="crispEdges">
-                <path class="socle" d="M10 54h28v6H10zM6 60h36v7H6zM2 67h44v9H2z"/>
-                <path class="socle-clair" d="M10 54h28v1H10zM6 60h36v1H6zM2 67h44v1H2z"/>
-                <path class="socle-ombre" d="M10 59h28v1H10zM6 66h36v1H6zM2 75h44v1H2zM14 62h1v2h-1zM15 64h1v1h-1zM34 69h1v3h-1zM33 72h1v1h-1zM28 56h1v2h-1z"/>
-                <path class="ep-sombre" d="M20 54h8v1h-8z"/>
-                <path class="ep-or" d="M23 62h2v1h-2zM22 63h1v2h-1zM25 63h1v2h-1zM23 65h2v1h-2zM12 71h3v1h-3zM33 71h3v1h-3z"/>
-                <!-- végétation : mousse, lierre, herbe, fleurs, racines -->
-                <path class="racine" d="M1 74h2v1H1zM0 75h1v1H0zM45 74h2v1h-2zM47 75h1v1h-1z"/>
-                <path class="mousse-sombre" d="M10 53h4v2h-4zM31 53h7v1h-7zM6 59h5v2H6zM35 59h7v1h-7zM2 66h6v2H2zM39 66h7v2h-7zM10 55h1v3h-1zM41 61h1v3h-1zM2 68h1v4H2zM7 61h1v5H7zM6 66h1v4H6zM5 70h1v4H5zM40 68h1v6h-1zM0 76h48v4H0z"/>
-                <path class="mousse" d="M11 52h2v1h-2zM33 52h3v1h-3zM7 58h3v1H7zM37 58h3v1h-3zM3 65h3v1H3zM41 65h3v1h-3zM16 53h2v1h-2zM26 59h3v1h-3zM0 75h3v1H0zM9 75h4v1H9zM20 75h6v1h-6zM34 75h5v1h-5zM44 75h4v1h-4zM1 72h1v4H1zM4 73h1v3H4zM12 73h1v3h-1zM15 74h1v2h-1zM17 74h1v2h-1zM27 73h1v3h-1zM31 74h1v2h-1zM37 72h1v4h-1zM43 73h1v3h-1zM46 72h1v4h-1z"/>
-                <path class="mousse-claire" d="M12 52h1v1h-1zM34 52h1v1h-1zM8 58h1v1H8zM38 58h1v1h-1zM4 65h1v1H4zM42 65h1v1h-1zM8 62h1v1H8zM6 64h1v1H6zM4 68h2v1H4zM6 71h1v1H6zM41 69h1v1h-1zM39 71h1v1h-1zM2 74h1v2H2zM5 71h1v5H5zM13 75h1v1h-1zM22 74h1v2h-1zM29 75h1v1h-1zM38 74h1v2h-1zM45 74h1v2h-1z"/>
-                <path class="ep-or" d="M5 70h1v1H5zM38 71h1v1h-1zM22 73h1v1h-1z"/>
-                <path class="fleur-violette" d="M43 72h1v1h-1zM15 73h1v1h-1z"/>
-            </g>
-            <!-- touffes de mousse au pied de la lame : posées sur le socle, elles restent quand l'épée part -->
-            <g shape-rendering="crispEdges">
-                <path class="mousse-sombre" d="M19 52h3v2h-3zM26 52h4v2h-4z"/>
-                <path class="mousse" d="M20 51h1v1h-1zM27 51h2v1h-2z"/>
-                <path class="mousse-claire" d="M28 50h1v1h-1z"/>
-            </g>
-            <!-- lueur posée sur la fente, devant la pierre : le trait clair marque l'endroit où la lame s'enfonce -->
-            <g class="lueur-fente">
-                <ellipse cx="24" cy="54.5" rx="10" ry="3.2" fill="url(#halo-fente)" filter="url(#lueur-proche)"/>
-                <rect x="19" y="54" width="10" height="0.8" fill="#F4FFFF"/>
-            </g>
-            <!-- lierre enroulé autour de la lame : il cache en partie la zone moderne et disparaît avec l'épée -->
-            <g class="lierre-epee" shape-rendering="crispEdges">
-                <path class="mousse-sombre" d="M21 51h1v1h-1zM22 50h2v1h-2zM24 49h1v1h-1zM25 48h1v1h-1zM26 47h2v1h-2zM28 46h1v1h-1zM20 44h1v1h-1zM21 43h1v1h-1zM22 42h2v1h-2zM24 41h1v1h-1zM25 40h1v1h-1z"/>
-                <path class="mousse" d="M20 49h2v1h-2zM26 45h2v1h-2zM29 46h1v1h-1zM19 43h1v2h-1zM23 40h2v1h-2z"/>
-                <path class="mousse-claire" d="M21 48h1v1h-1zM27 44h1v1h-1zM24 39h1v1h-1z"/>
-            </g>
-        </svg>
-        <a class="continuer" href="#home">Continuer ?</a>
-        <div class="footer-content">
-            <span>Angel SANCHEZ</span>
-            <span aria-hidden="true"> · </span>
-            <span>Développeur</span>
-            <span aria-hidden="true"> · </span>
-            <span><a href="tel:">numéro retiré</a></span>
-            <span aria-hidden="true"> · </span>
-            <span><a href="mailto:sanchez.angel.contact@proton.me">sanchez.angel.contact@proton.me</a></span>
-            <span aria-hidden="true"> · </span>
-            <span><a href="ml.html">Mentions légales</a></span>
-        </div>
-    </footer>
+        <p class="invite"><span class="si-clavier">Maintenez <kbd>Espace</kbd> ou l’épée, puis lâchez au dernier quart de cœur</span><span class="si-tactile">Maintenez l’épée, puis lâchez au dernier quart de cœur</span></p>
+      </div>
+    </section>
+  </main>
+  <div id="course" aria-hidden="true"></div>
+</div>
+<div id="regle" aria-hidden="true"></div>
 
-    <div id="notification" class="notification" role="status"></div>
+<!-- ============ Époque moderne ============ -->
+<div id="moderne" hidden>
+  <canvas id="points" aria-hidden="true"></canvas>
+  <header class="barre">
+    <a class="marque" href="#accueil">Angel SANCHEZ</a>
+    <nav aria-label="Menu"><a href="#a-propos">À propos</a><a href="#projets">Projets</a><a href="#blog" id="nav-blog" hidden>Blog</a><a href="#contact">Contact</a></nav>
+  </header>
+  <main>
+    <section class="page heros" id="accueil"><p class="grand" data-t="accroche"><!-- rendu:accroche -->Lycéen en NSI à Dijon, je crée des sites web sur mesure, soignés et accessibles.<!-- /rendu:accroche --></p><div class="scene" data-fig="logo"><button class="secret" id="secret-logo" aria-label="Toucher le logo"></button></div><div class="actions"><a class="plein" href="#projets">Voir mes projets</a><a class="souligne" href="#contact">Me contacter</a></div><h1 class="large">Angel SANCHEZ</h1></section>
+    <section class="page deux" id="a-propos"><h2 class="large">À propos</h2><div class="scene" data-fig="photo"><button class="secret" id="secret-photo" aria-label="Changer la photo"></button></div><div class="texte recit" data-t="moderne"><!-- rendu:moderne --><p>Pour mon stage de seconde, j’ai passé deux semaines chez MagicWeb, une agence de développement web. J’y ai compris qu’il y a beaucoup de travail derrière un site, et j’ai choisi la spécialité NSI pour continuer dans cette voie.</p><p>Depuis, j’ai participé aux Trophées NSI et créé le site du club couture de mon lycée. Mon objectif : que le résultat vous plaise en priorité, tout en continuant à progresser.</p><!-- /rendu:moderne --></div></section>
+    <div id="projets"><!-- rendu:projets --><section class="page projet" data-p="0"><h2 class="large">Club Couture</h2><div class="texte"><p class="grand">Le site du club couture de mon lycée, écrit en HTML, CSS et JavaScript.</p><ul class="etiquettes"><li>HTML</li><li>CSS</li><li>JavaScript</li></ul><a class="plein" href="https://clubcouture.github.io/" target="_blank" rel="noopener">Voir le site</a></div><div class="scene" data-fig="machine"></div><div class="vitrine" data-v="0"><canvas role="img"></canvas><div class="v-bas"><p class="v-leg"></p><div class="v-mini"><button data-im="0" aria-label="Image 1 : La page d’accueil du Club Couture"><img src="data/img/club-couture-accueil.webp" alt="" loading="lazy"></button><button data-im="1" aria-label="Image 2 : La présentation du club"><img src="data/img/club-couture-club.webp" alt="" loading="lazy"></button><button data-im="2" aria-label="Image 3 : Le logo du Club Couture"><img src="data/img/club_couture.webp" alt="" loading="lazy"></button></div></div></div></section><section class="page projet" data-p="1"><h2 class="large">Trophées NSI</h2><div class="scene" data-fig="coupe"></div><div class="texte"><p class="grand">Un projet Python réalisé en classe de NSI, récompensé aux Trophées NSI.</p><ul class="etiquettes"><li>Python</li><li>NSI</li><li>Algorithmes</li></ul></div><div class="vitrine" data-v="1"><canvas role="img"></canvas><div class="v-bas"><p class="v-leg"></p></div></div></section><section class="page projet" data-p="2"><h2 class="large">Ce portfolio</h2><div class="texte"><p class="grand">Le site que vous visitez, dans ses deux époques, écrit sans aucun framework.</p><ul class="etiquettes"><li>HTML</li><li>CSS</li><li>JavaScript</li></ul><a class="plein" href="https://github.com/angelhydro/angelhydro.github.io" target="_blank" rel="noopener">Voir le code</a></div><div class="scene" data-fig="ordi"></div><div class="vitrine" data-v="2"><canvas role="img"></canvas><div class="v-bas"><p class="v-leg"></p><div class="v-mini"><button data-im="0" aria-label="Image 1 : L’accueil rétro, avant de descendre dans la maison"><img src="data/img/portfolio-retro.webp" alt="" loading="lazy"></button><button data-im="1" aria-label="Image 2 : La chambre"><img src="data/img/portfolio-chambre.webp" alt="" loading="lazy"></button><button data-im="2" aria-label="Image 3 : L’accueil moderne, après l’épée"><img src="data/img/portfolio-moderne.webp" alt="" loading="lazy"></button></div></div></div><div class="suite"><div><h4>L’idée abandonnée</h4><p>Un ciel étoilé derrière le titre, puis un village entier. Trop chargé et trop loin de moi : la maison les a remplacés.</p></div></div></section><!-- /rendu:projets --></div>
+    <div id="blog"><!-- rendu:blog --><!-- /rendu:blog --></div>
+    <section class="page deux" id="contact"><h2 class="large">Contact</h2><div class="scene" data-fig="enveloppe"></div>
+      <form class="texte" id="m-form" novalidate><input type="hidden" name="_subject" value="Nouveau message depuis le portfolio"><input type="text" name="_gotcha" hidden autocomplete="off" aria-label="Ne pas remplir"><p class="grand">Une idée, un projet web, un stage ? Écrivez-moi.</p>
+        <div class="duo"><label>Votre nom<input name="nom" id="m-nom" autocomplete="name" required></label><label>Votre email<input name="email" id="m-email" type="email" autocomplete="email" required></label></div>
+        <label>Sujet<select name="sujet" id="m-sujet"><option>Projet web</option><option>Stage ou alternance</option><option>Collaboration</option><option>Autre</option></select></label>
+        <label>Votre message<textarea name="message" id="m-message" rows="3" required></textarea></label>
+        <div class="actions"><button class="plein">Envoyer le message</button><p class="etat" role="status"></p></div>
+        <p class="direct">Ou directement : <a href="mailto:sanchez.angel.contact@proton.me">sanchez.angel.contact@proton.me</a></p></form></section>
+    <section class="page fin" id="epee"><div class="scene" data-fig="cadran"></div><div class="autel"><div class="place-epee"></div><button class="prise" id="prise-m" aria-label="Replanter l’épée"></button></div>
+      <div class="texte"><h2>Remonter le temps</h2><p><span class="si-clavier">Appuyez sur <kbd>A</kbd> ou touchez l’épée pour la replanter.</span><span class="si-tactile">Touchez l’épée pour la replanter.</span></p></div></section>
+    <footer><span class="signature">Angel SANCHEZ</span><a href="ml.html">Mentions légales</a><a href="#accueil">Revenir en haut</a></footer>
+  </main>
+</div>
+
+<!-- Fenêtre commune : programme, projet, carnet -->
+<dialog id="fenetre"><div class="cadre"><button class="fermer" aria-label="Fermer">Fermer</button><div class="contenu"></div></div></dialog>
+<div id="fin-partie" role="alert" hidden><p>Game over</p><span>L’épée vous laissera un peu plus de temps au prochain essai.</span><button class="touche">Continuer ?</button></div>
+<p class="sr" role="status" id="annonce"></p>
+
+<!-- Mode administrateur : adresse du site suivie de #admin (js/admin.js) -->
+<aside id="admin" hidden aria-label="Mode administrateur"></aside>
+
+<!-- Tout le contenu modifiable. L’administration réécrit ce bloc et les zones « rendu ». -->
+<!-- rendu:contenu --><script type="application/json" id="contenu">{
+ "textes": {
+  "accroche": "Lycéen en NSI à Dijon, je crée des sites web sur mesure, soignés et accessibles.",
+  "retro": "Je m’appelle Angel et le développement web me passionne. J’ai découvert ça en seconde, en cours de SNT. Bon, un petit peu avant, en troisième : j’avoue, j’ai menti.\n\nJ’aimais créer de petits programmes en Python qui ne servaient pas à grand-chose, mais qui étaient rigolos. Mon vieil ordinateur en a gardé quelques-uns.",
+  "moderne": "Pour mon stage de seconde, j’ai passé deux semaines chez MagicWeb, une agence de développement web. J’y ai compris qu’il y a beaucoup de travail derrière un site, et j’ai choisi la spécialité NSI pour continuer dans cette voie.\n\nDepuis, j’ai participé aux Trophées NSI et créé le site du club couture de mon lycée. Mon objectif : que le résultat vous plaise en priorité, tout en continuant à progresser.",
+  "formspree": ""
+ },
+ "projets": [
+  {
+   "nom": "Club Couture",
+   "objet": "machine",
+   "texte": "Le site du club couture de mon lycée, écrit en HTML, CSS et JavaScript.",
+   "tags": [
+    "HTML",
+    "CSS",
+    "JavaScript"
+   ],
+   "lien": "https://clubcouture.github.io/",
+   "bouton": "Voir le site",
+   "images": [
+    {
+     "src": "data/img/club-couture-accueil.webp",
+     "alt": "La page d’accueil du Club Couture"
+    },
+    {
+     "src": "data/img/club-couture-club.webp",
+     "alt": "La présentation du club"
+    },
+    {
+     "src": "data/img/club_couture.webp",
+     "alt": "Le logo du Club Couture"
+    }
+   ],
+   "role": "",
+   "obstacle": "",
+   "abandon": "",
+   "visible": true
+  },
+  {
+   "nom": "Trophées NSI",
+   "objet": "coupe",
+   "texte": "Un projet Python réalisé en classe de NSI, récompensé aux Trophées NSI.",
+   "tags": [
+    "Python",
+    "NSI",
+    "Algorithmes"
+   ],
+   "lien": "",
+   "bouton": "",
+   "images": [
+    {
+     "src": "data/img/rytmix.webp",
+     "alt": "Le logo de RytMix"
+    }
+   ],
+   "role": "",
+   "obstacle": "",
+   "abandon": "",
+   "visible": true
+  },
+  {
+   "nom": "Ce portfolio",
+   "objet": "ordi",
+   "texte": "Le site que vous visitez, dans ses deux époques, écrit sans aucun framework.",
+   "tags": [
+    "HTML",
+    "CSS",
+    "JavaScript"
+   ],
+   "lien": "https://github.com/angelhydro/angelhydro.github.io",
+   "bouton": "Voir le code",
+   "images": [
+    {
+     "src": "data/img/portfolio-retro.webp",
+     "alt": "L’accueil rétro, avant de descendre dans la maison"
+    },
+    {
+     "src": "data/img/portfolio-chambre.webp",
+     "alt": "La chambre"
+    },
+    {
+     "src": "data/img/portfolio-moderne.webp",
+     "alt": "L’accueil moderne, après l’épée"
+    }
+   ],
+   "role": "",
+   "obstacle": "",
+   "abandon": "Un ciel étoilé derrière le titre, puis un village entier. Trop chargé et trop loin de moi : la maison les a remplacés.",
+   "visible": true
+  }
+ ],
+ "articles": [
+  {
+   "titre": "Mon stage chez MagicWeb",
+   "date": "",
+   "texte": "Deux semaines dans une agence de développement web : ce que j’y ai appris et ce qui m’a donné envie de continuer.",
+   "visible": false
+  },
+  {
+   "titre": "Le site du Club Couture",
+   "date": "",
+   "texte": "Les coulisses du site du club couture de mon lycée, de la première idée à la mise en ligne.",
+   "visible": false
+  },
+  {
+   "titre": "Les Trophées NSI",
+   "date": "",
+   "texte": "Retour sur notre projet Python et sur ce fameux prix.",
+   "visible": false
+  }
+ ],
+ "photos": {
+  "moi": null,
+  "enfant": null
+ }
+}</script><!-- /rendu:contenu -->
+
+<script src="js/figures.js"></script>
+<script src="js/monde.js"></script>
+<script src="js/points.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
-
