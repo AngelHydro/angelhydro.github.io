@@ -236,6 +236,7 @@
         glisse: 0,
         pret: false,
         largeur: () => innerWidth,
+        hauteur: () => innerHeight,
         cam: 0,
         ech: 4,
         vagues: [],
@@ -268,7 +269,7 @@
         },
         taille() {
             const w = this.largeur(),
-                h = innerHeight;
+                h = this.hauteur();
             this.ech = Math.max(2, Math.round(w < 600 ? w / 130 : w < 900 ? w / 200 : Math.min(h / 215, w / 330)));
             this.W = Math.ceil(w / this.ech);
             this.H = Math.ceil(h / this.ech);

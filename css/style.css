@@ -284,6 +284,8 @@ kbd {
     left: calc(var(--marge) + 4px);
     top: 50%;
     width: min(540px, 43%);
+    max-height: calc(100% - 120px);
+    overflow-y: auto;
     translate: 0 -50%;
     padding: 26px 30px 28px;
     background: rgba(27, 18, 41, 0.93);
@@ -418,6 +420,20 @@ kbd {
 }
 .etat {
     margin: 0;
+}
+.mentions {
+    color: var(--l2);
+    font-size: 16px;
+    text-underline-offset: 4px;
+}
+/* hauteur de l'écran sans la barre d'adresse, lue par app.js */
+#regle {
+    position: fixed;
+    top: 0;
+    width: 0;
+    height: 100lvh;
+    visibility: hidden;
+    pointer-events: none;
 }
 /* sanctuaire */
 .legende-texte {
@@ -1410,7 +1426,9 @@ html::view-transition-old(passage) {
     right: 12px;
     width: auto;
     top: auto;
-    bottom: 14px;
+    /* l'écart lvh - dvh est la barre d'adresse du téléphone */
+    bottom: calc(14px + 100lvh - 100dvh);
+    max-height: calc(100dvh - 80px);
     translate: none;
     padding: 16px 18px 18px;
     line-height: 1.34;

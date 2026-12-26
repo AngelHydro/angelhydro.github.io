@@ -18,7 +18,7 @@ const paras = t =>
         .map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`)
         .join('');
 // images envoyées depuis l'administration mais pas encore déployées : on affiche la copie locale
-const LOCALES = {};
+let LOCALES = {};
 const adresse = src => LOCALES[src] || src;
 const retro = () => html.classList.contains('retro');
 
@@ -218,6 +218,13 @@ const veilleV = new IntersectionObserver(
 const pan = () => parseFloat(getComputedStyle(html).getPropertyValue('--pan')) || 0,
     largeur = () => html.clientWidth - pan();
 Monde.largeur = Points.largeur = largeur;
+// au doigt, la barre d'adresse va et vient : la scène se règle sur la hauteur sans barre (100lvh), qui ne bouge pas
+const tactile = matchMedia('(pointer: coarse)').matches,
+    regle = $('#regle'),
+    hauteur = () => (tactile && regle.offsetHeight) || innerHeight;
+Monde.hauteur = Points.hauteur = hauteur;
+let mesuree = '';
+const dimensions = () => largeur() + 'x' + hauteur();
 function placer() {
     if (!Monde.pret) return;
     const e = Monde.ech,
@@ -227,7 +234,7 @@ function placer() {
         p.style.top = Monde.Y(+p.dataset.k) * e + 'px';
         p.style.height = H * e + 'px';
     });
-    $('#course').style.height = Monde.Y(4) * e + innerHeight + 'px';
+    $('#course').style.height = Monde.Y(4) * e + hauteur() + 'px';
     const poser = (b, x, y, w, h, k) => {
         b.style.cssText = `left:${x * e}px;top:${(y - Monde.Y(k)) * e}px;width:${w * e}px;height:${h * e}px`;
     };
@@ -247,6 +254,7 @@ function placer() {
     $('#r-epee .autel').style.top = (Monde.solTemple + 2 - 76 - Monde.Y(4)) * e + 'px';
 }
 function mesurer() {
+    mesuree = dimensions();
     html.classList.toggle('etroit', largeur() < 760);
     const k = Monde.pret && retro() ? scrollY / Monde.ech / (Monde.H + Monde.F) : null;
     // l'époque cachée est remesurée quand on y revient (epoque)
@@ -346,7 +354,7 @@ function boucle(ms) {
         }
     }
     if (retro()) {
-        Monde.rendu(t, scrollY / Monde.ech);
+        Monde.rendu(t, Math.min(scrollY / Monde.ech, Monde.Y(4)));
         couche.style.transform = '';
         $$('.piece').forEach(p => (p.style.transform = `translate3d(0,${-Monde.cam * Monde.ech}px,0)`));
         const k = Math.round(Monde.cam / (Monde.H + Monde.F));
@@ -449,15 +457,23 @@ addEventListener(
 document.addEventListener('click', e => {
     const a = e.target.closest('a[href^="#"]'),
         b = e.target.closest('[data-aller]');
+    (b || a)?.blur(); // sinon Espace, tenu devant l'épée, recliquerait ce bouton (Tab repart quand même d'ici)
     if (b) return aller(+b.dataset.aller);
     if (a) {
         e.preventDefault();
-        if (retro()) return aller(+a.dataset.etage);
-        const c = $(a.getAttribute('href'));
-        if (!c) return;
-        glisser(() => c.getBoundingClientRect().top + scrollY, 1.2);
+        atteindre(a.hash);
     }
 });
+// une adresse qui finit par #contact, #projets… mène au bon étage ou à la bonne section ; les noms de l'ancien site aussi
+const ANCIENS = { home: 'accueil', about: 'a-propos', portfolio: 'projets' },
+    ETAGES = { accueil: 0, 'a-propos': 1, blog: 1, projets: 2, contact: 3, epee: 4 };
+function atteindre(ancre) {
+    const nom = ANCIENS[ancre.slice(1)] || ancre.slice(1);
+    if (!Object.hasOwn(ETAGES, nom)) return;
+    if (retro()) return aller(ETAGES[nom]);
+    const c = document.getElementById(nom);
+    glisser(() => c.getBoundingClientRect().top + scrollY, 1.2);
+}
 
 // ---------- titres élastiques : la ligne garde sa largeur, les lettres se la partagent ----------
 let TI = [];
@@ -1453,7 +1469,15 @@ $('#fin-partie button').addEventListener('click', () => {
     $('#fin-partie').hidden = true;
     enPause = false;
 });
-const interactif = c => c.closest?.('input,textarea,select,button:not(.prise),a,dialog,#admin'),
+// un bouton resté sélectionné mais sorti de l'écran ne compte pas
+const interactif = c => {
+        const i = c.closest?.('input,textarea,select,button:not(.prise),a,dialog,#admin');
+        if (!i || !i.matches('button,a') || i.closest('dialog,#admin')) return i;
+        const r = i.getBoundingClientRect();
+        if (r.bottom > 0 && r.top < innerHeight) return i;
+        i.blur();
+        return null;
+    },
     espace = e => e.code === 'Space' || e.key === ' ';
 addEventListener('keydown', e => {
     if (!espace(e) || interactif(e.target)) return;
@@ -1503,7 +1527,7 @@ afficher();
 let rm;
 addEventListener('resize', () => {
     clearTimeout(rm);
-    rm = setTimeout(mesurer, 120);
+    rm = setTimeout(() => dimensions() !== mesuree && mesurer(), 120);
 });
 document.fonts?.load('750 90px Anybody').then(() => {
     metre = {};
@@ -1512,6 +1536,15 @@ document.fonts?.load('750 90px Anybody').then(() => {
 document.fonts?.load('600 30px "Pixelify Sans"').then(() => Points.symboles(Math.min(2, devicePixelRatio || 1)));
 document.fonts?.ready.then(placer);
 requestAnimationFrame(boucle);
+mesuree = dimensions();
+atteindre(location.hash);
+addEventListener('hashchange', () => atteindre(location.hash));
+// efface le jeton qu'une ancienne administration gardait dans localStorage, lisible par les autres sites de angelhydro.github.io
+try {
+    localStorage.removeItem('admin-token');
+} catch {
+    /* stockage bloqué : rien à effacer */
+}
 
 // ---------- administration : chargée seulement sur demande (#admin) ----------
 function administrer() {
