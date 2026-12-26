@@ -5,7 +5,8 @@
 'use strict';
 {
     const A = $('#admin'),
-        copie = () => JSON.parse(JSON.stringify(DATA));
+        copie = (o = DATA) => JSON.parse(JSON.stringify(o)),
+        raison = err => (err.message === 'Failed to fetch' ? 'GitHub est injoignable.' : err.message);
     let onglet = 'projets',
         ouvert = null,
         enLigne = copie(),
@@ -16,7 +17,8 @@
     const IC = { h: '<path d="M4 12l6-6 6 6"/>', b: '<path d="M4 8l6 6 6-6"/>' },
         ic = k => `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">${IC[k]}</svg>`;
     const L = () => (onglet === 'projets' ? DATA.projets : DATA.articles),
-        titre = o => o.nom ?? o.titre;
+        titre = o => o.nom ?? o.titre,
+        rang = () => projets().indexOf(DATA.projets[ouvert]); // place du projet ouvert parmi ceux qui sont visibles
     const change = () => JSON.stringify(enLigne) !== JSON.stringify(DATA);
     const champ = (id, nom, val, aide = '', zone = 0) =>
         `<label>${nom}${aide ? `<small>${aide}</small>` : ''}${zone ? `<textarea id="a-${id}" data-c="${id}" rows="${zone}">${esc(val)}</textarea>` : `<input id="a-${id}" data-c="${id}" value="${esc(val)}">`}</label>`;
@@ -100,12 +102,15 @@
             Photos.dessiner(t, { pixels: PORTRAITS[k], points: TRAMES[k] }, sorte);
         });
     }
+    const convertir = k => {
+        DATA.photos[k] = Photos.convertir(photos[k].image, photos[k].reglages);
+        poserPhotos();
+    };
     let rp;
     function reglerPhoto(k) {
         clearTimeout(rp);
         rp = setTimeout(() => {
-            DATA.photos[k] = Photos.convertir(photos[k].image, photos[k].reglages);
-            poserPhotos();
+            convertir(k);
             voirPhoto(k);
             vues();
             note = '';
@@ -124,22 +129,26 @@
     function montrer() {
         if (retro()) {
             aller(onglet === 'projets' ? 2 : 1);
-            if (onglet === 'projets' && ouvert !== null) viser(projets().indexOf(DATA.projets[ouvert]));
+            if (onglet === 'projets' && ouvert !== null) viser(rang());
             return;
         }
-        const i = ouvert === null ? 0 : projets().indexOf(DATA.projets[ouvert]),
+        const i = ouvert === null ? 0 : rang(),
             c = onglet === 'projets' ? $(`.projet[data-p="${i}"]`) : $(onglet === 'blog' ? '#blog section' : '#a-propos');
         if (c) glisser(() => c.getBoundingClientRect().top + scrollY, 0.9);
     }
-    let r;
-    const maj = () => {
+    let r,
+        suite = null;
+    const maj = apres => {
+        suite = apres || suite; // à faire une fois l'aperçu refait
         note = '';
         pied();
         clearTimeout(r);
         r = setTimeout(() => {
             remplir();
             $$('#moderne .rev').forEach(e => e.classList.add('vu'));
-            if (onglet === 'projets' && ouvert !== null && retro()) viser(projets().indexOf(DATA.projets[ouvert]));
+            if (onglet === 'projets' && ouvert !== null && retro()) viser(rang());
+            suite?.();
+            suite = null;
         }, 160);
     };
     A.addEventListener('input', e => {
@@ -166,8 +175,7 @@
                           .filter(Boolean)
                     : v;
         if (c === 'lien') $('#a-err-lien').hidden = !v || !!lienSur(v);
-        maj();
-        if (c === 'visible') setTimeout(montrer, 220);
+        maj(c === 'visible' && montrer);
     });
     A.addEventListener('change', async e => {
         const k = e.target.dataset.choix;
@@ -178,8 +186,7 @@
             note = 'Cette image est illisible. Essayez en JPEG ou en PNG.';
             return pied();
         }
-        DATA.photos[k] = Photos.convertir(photos[k].image, photos[k].reglages);
-        poserPhotos();
+        convertir(k);
         dessiner();
         voirPhoto(k);
         montrer();
@@ -255,8 +262,7 @@
             );
             ouvert = l.length - 1;
             dessiner();
-            maj();
-            setTimeout(montrer, 220);
+            maj(montrer);
             const f = $('.a-corps input', A);
             f.focus();
             f.select();
@@ -272,7 +278,7 @@
             dessiner();
             maj();
         } else if ('defait' in d) {
-            DATA = JSON.parse(JSON.stringify(enLigne));
+            DATA = copie(enLigne);
             ouvert = null;
             for (const k in photos) delete photos[k];
             poserPhotos();
@@ -297,7 +303,7 @@
         } else if ('epoque' in d) {
             epoque(retro());
             pied();
-            setTimeout(montrer, 60);
+            montrer();
         } else if ('voirSite' in d) {
             html.classList.toggle('a-voir');
             pied();
@@ -343,7 +349,7 @@
                     f.close('ok');
                 } catch (err) {
                     jeton = null;
-                    $('.a-erreur', f).textContent = 'Refusé : ' + (err.message === 'Failed to fetch' ? 'GitHub est injoignable.' : err.message);
+                    $('.a-erreur', f).textContent = 'Refusé : ' + raison(err);
                 }
             });
             f.addEventListener('close', () => {
@@ -422,7 +428,7 @@
             dire('Enregistré. Le site sera à jour dans une à deux minutes.');
         } catch (err) {
             envoi = false;
-            dire('Rien n’a été mis en ligne : ' + (err.message === 'Failed to fetch' ? 'GitHub est injoignable.' : err.message));
+            dire('Rien n’a été mis en ligne : ' + raison(err));
         }
     }
 

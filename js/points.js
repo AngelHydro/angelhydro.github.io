@@ -13,15 +13,15 @@ const Points = (window.Points = {
     largeur: () => innerWidth,
     calme: matchMedia('(prefers-reduced-motion: reduce)').matches,
     cache: {},
+    maisons: {},
+    bords: {},
     autre: 0,
     tour: 0,
     autreVise: 0,
-    loupe: 0,
     init(toile) {
         this.toile = toile;
         this.c = toile.getContext('2d');
-        this.p = [];
-        this.taille();
+        this.p = []; // les points naissent au premier passage au moderne (taille)
     },
     taille() {
         const d = Math.min(2, devicePixelRatio || 1);
@@ -36,7 +36,6 @@ const Points = (window.Points = {
             s = this.PAS;
         this.p = [];
         this.maisons = {};
-        this.bords ||= {};
         this.trame = [];
         for (let y = s / 2; y < this.H + s; y += s)
             for (let x = s / 2; x < this.W; x += s) {
@@ -105,7 +104,7 @@ const Points = (window.Points = {
             const oc = (r, n) => {
                 for (let i = 0; i < n; i++) {
                     const a = (i / n) * Math.PI * 2,
-                        m = Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)), (Math.abs(Math.cos(a)) + Math.abs(Math.sin(a))) * 0.7071);
+                        m = Monde.octo(Math.cos(a), Math.sin(a));
                     F.push([200 + (Math.cos(a) / m) * r, 200 + (Math.sin(a) / m) * r, r > 170 ? 5 : 3.4]);
                 }
             };
@@ -120,23 +119,7 @@ const Points = (window.Points = {
                 }
         } else {
             // un objet du monde rétro, relu pixel par pixel
-            const o = Monde.OBJETS[nom] || Monde.OBJETS.livre,
-                w = o.w + 2,
-                h = o.h + 6,
-                d = new Uint32Array(w * h),
-                px = (x, y, c) => {
-                    x |= 0;
-                    y |= 0;
-                    if (x >= 0 && y >= 0 && x < w && y < h) d[y * w + x] = c;
-                };
-            const s = {
-                px,
-                lis: (x, y) => d[y * w + x],
-                r: (x, y, a, b, c) => {
-                    for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) px(x + i, y + j, c);
-                },
-            };
-            o.f(s, 1, h - 2, 0);
+            const { w, h, d } = Monde.croquis(nom, 6, 2);
             const u = Math.min(380 / w, 330 / h);
             for (let y = 0; y < h; y++)
                 for (let x = 0; x < w; x++) {
@@ -421,27 +404,22 @@ const Points = (window.Points = {
             cadran = this.fig === 'cadran',
             photo = this.fig === 'photo',
             dY = r && this.haut != null ? cy - this.haut : 0,
-            houle = this.ondes.length > 0,
-            fondu = (a, b, x) => {
-                x = Math.max(0, Math.min(1, (x - a) / (b - a)));
-                return x * x * (3 - 2 * x);
-            };
+            houle = this.ondes.length > 0;
         const m = this.souris;
         // plus la figure s'éloigne du centre, plus elle se défait : c'est la molette qui l'ouvre et la referme
-        const ec = r ? Math.min(1, Math.max(0, (Math.abs(cy - H / 2) / H - 0.3) / 0.38)) : 1,
-            sc = calme ? 0 : ec * ec * (3 - 2 * ec);
+        const sc = calme ? 0 : r ? this.fondu(0.3, 0.68, Math.abs(cy - H / 2) / H) : 1;
         this.presence += ((m ? 1 : 0) - this.presence) * Math.min(1, dt * 9);
         if (m) this.ms = m;
         this.haut = r ? cy : null;
-        this.pose = r && sc < 0.98 ? { cx, cy, e, u: fondu(0, 1, (t - (this.tc || 0)) / 0.85), sc } : null;
+        this.pose = r && sc < 0.98 ? { cx, cy, e, u: this.fondu(0, 1, (t - (this.tc || 0)) / 0.85), sc } : null;
         this.dz = scrollY;
         if (!calme) this.tour -= dt * 0.12;
-        this.autre += Math.max(-dt * 1.6, Math.min(dt * 1.6, this.autreVise - this.autre));
+        this.autre += borner(this.autreVise - this.autre, -dt * 1.6, dt * 1.6);
         for (const q of this.p) {
             const b = q.but;
             if (q.inter && !houle) continue;
             if (!b && !q.plus) {
-                this.grain(q, t, T, r, cx, cy, e, sc, houle, fondu);
+                this.grain(q, t, T, houle);
                 continue;
             }
             if (!b) {
@@ -455,38 +433,35 @@ const Points = (window.Points = {
                 c.fillRect(q.x - q.t / 2, q.y - q.t / 2, q.t, q.t);
                 continue;
             }
-            let tx, ty, ts, ta;
-            if (b) {
-                let X = (b[0] - 200) * e,
-                    Y = (b[1] - 200) * e;
-                ts = b[2] * e * 0.78;
+            let X = (b[0] - 200) * e,
+                Y = (b[1] - 200) * e;
+            let ts = b[2] * e * 0.78,
                 ta = 1;
-                if (cadran) {
-                    const co = Math.cos(this.tour),
-                        si = Math.sin(this.tour),
-                        x = X;
-                    X = x * co - Y * si;
-                    Y = x * si + Y * co;
-                } else if (photo) {
-                    const ici = m && this.presence > 0.02 ? Math.exp(-((((cx + X - this.ms.x) ** 2 + (cy + Y - this.ms.y) ** 2) / 5200) ** 2)) * this.presence : 0,
-                        d = Math.hypot(b[0] - 200, b[1] - 200) / 300,
-                        au = Math.max(0, Math.min(1, (this.autre * 1.5 - d) * 4)),
-                        z = au + ici - 2 * au * ici;
-                    ts = (b[2] + (b[5] - b[2]) * z) * e * 0.78;
-                }
-                tx = cx + X;
+            if (cadran) {
+                const co = Math.cos(this.tour),
+                    si = Math.sin(this.tour),
+                    x = X;
+                X = x * co - Y * si;
+                Y = x * si + Y * co;
+            } else if (photo) {
+                const ici = m && this.presence > 0.02 ? Math.exp(-((((cx + X - this.ms.x) ** 2 + (cy + Y - this.ms.y) ** 2) / 5200) ** 2)) * this.presence : 0,
+                    d = Math.hypot(b[0] - 200, b[1] - 200) / 300,
+                    au = borner((this.autre * 1.5 - d) * 4),
+                    z = au + ici - 2 * au * ici;
+                ts = (b[2] + (b[5] - b[2]) * z) * e * 0.78;
+            }
+            let tx = cx + X,
                 ty = cy + Y;
-                if (!calme && !cadran) ty += Math.sin(b[0] * 0.02 + b[1] * 0.012 - T * 1.2) * 2.2;
-                if (sc) {
-                    tx += (q.hx - tx) * sc;
-                    ty += (q.hy - ty) * sc;
-                    ts += (2 - ts) * sc;
-                    ta *= 1 - sc * 0.8;
-                }
+            if (!calme && !cadran) ty += Math.sin(b[0] * 0.02 + b[1] * 0.012 - T * 1.2) * 2.2;
+            if (sc) {
+                tx += (q.hx - tx) * sc;
+                ty += (q.hy - ty) * sc;
+                ts += (2 - ts) * sc;
+                ta *= 1 - sc * 0.8;
             }
             // le trajet est écrit d'avance (départ et arrivée en douceur) ; par-dessus, un ressort encaisse les pichenettes et l'élan de la molette
-            const u = calme ? 1 : Math.max(0, Math.min(1, (t - q.m0) / 0.68)),
-                k = u < 0.5 ? 4 * u * u * u : 1 - (2 - 2 * u) ** 3 / 2;
+            const u = calme ? 1 : borner((t - q.m0) / 0.68),
+                k = doux(u);
             let eclat = 0;
             if (u < 1) {
                 q.sy += dY;
@@ -539,6 +514,11 @@ const Points = (window.Points = {
         if (this.fig === 'logo' && sc < 0.3 && !calme) this.yeux(t, cx, cy, e);
         c.globalAlpha = 1;
     },
+    // 0 avant a, 1 après b, sans angle entre les deux
+    fondu(a, b, x) {
+        x = borner((x - a) / (b - a));
+        return x * x * (3 - 2 * x);
+    },
     // 0 sur un texte, 1 dès qu'on en sort : la trame remplit tout l'espace libre, jusqu'entre les lettres
     libre(x, y, a = 2, b = 13) {
         let k = 1;
@@ -554,8 +534,8 @@ const Points = (window.Points = {
         return k;
     },
     // un point de la trame : au repos il respire, et quand la houle passe il grossit, devient un symbole, puis redevient un point
-    grain(q, t, T, r, cx, cy, e, sc, houle, fondu) {
-        const c = this.c,
+    grain(q, t, T, houle) {
+        const { c, fondu } = this,
             s = this.calme ? 0 : Math.sin(q.hx * 0.011 + T * 0.85 + Math.sin(q.hy * 0.014 + T * 0.4) * 1.7),
             y0 = q.hy + s * 3;
         let dx = 0,

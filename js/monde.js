@@ -18,20 +18,9 @@
         '#38243A',
     ].map(C);
     const [MUR, MUR2, MURC, B1, B2, B3] = ['#3D2F52', '#4A3B62', '#33264A', '#7A5030', '#93643A', '#5A3A22'].map(C);
-    const [P0, P1, P2, P3, CY, CY2, VE, VE2, VE3, CR, CR2, RG] = [
-        '#2E2842',
-        '#453E5C',
-        '#5C5476',
-        '#7C7496',
-        '#9FF3FF',
-        '#E6FDFF',
-        '#2F5D34',
-        '#4E8A3E',
-        '#8CC65A',
-        '#C9A779',
-        '#9C7A56',
-        '#D9685F',
-    ].map(C);
+    const [P0, P1, P2, P3, CY, VE, VE2, VE3, CR, RG] = ['#2E2842', '#453E5C', '#5C5476', '#7C7496', '#9FF3FF', '#2F5D34', '#4E8A3E', '#8CC65A', '#C9A779', '#D9685F'].map(
+        C,
+    );
     const TONS = [BR, OF, OB, O, OC];
     const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
     const seuil = (x, y) => BAYER[(y & 3) * 4 + (x & 3)];
@@ -226,13 +215,24 @@
         '..1111111..',
         '..2.2.2.2..',
     ];
-    const HIBOU_VOL = ['11.........11', '1311.....1131', '.13311.11331.', '..1311111 31..', '...1f1f1....', '...11211....', '....111.....', '.....1......'];
     // glyphes 3 × 5 cachés sous les points du ciel
     const GLYPHES = ['75557', '26227', '32623', '62326', '12421', '42124', '11244', '07070', '02720', '05250', '02024']; // 0 1 { } < > / = + * ;
+
+    const CELERITE = 105; // vitesse des vagues, en pixels du monde par seconde
 
     const Monde = (window.Monde = {
         OBJETS,
         HIBOU,
+        TONS,
+        seuil,
+        octo,
+        // un objet dessiné seul, dans son propre tampon
+        croquis(nom, marge, pied) {
+            const o = OBJETS[nom] || OBJETS.livre,
+                s = new Tampon(o.w + 2, o.h + marge);
+            o.f(s, 1, s.h - pied, 0);
+            return s;
+        },
         glisse: 0,
         pret: false,
         largeur: () => innerWidth,
@@ -247,8 +247,6 @@
         rayonVitrail: 20,
         objets: [],
         vise: -1,
-        epeeLa: true,
-        veille: false,
         calme: matchMedia('(prefers-reduced-motion: reduce)').matches,
         // étage k → ligne du monde
         Y(k) {
@@ -263,7 +261,6 @@
             this.photo = 0;
             this.photoVise = 0;
             this.lettre = null;
-            this.oeil = { x: 0, y: 0 };
             this.souris = null;
             this.halo = 0;
             this.taille();
@@ -286,10 +283,12 @@
             this.dx = new Float32Array(this.W * (this.H + 1));
             this.dy = new Float32Array(this.W * (this.H + 1));
             this.fo = new Float32Array(this.W * (this.H + 1));
+            this.base = new Uint32Array(this.sc.d.length);
+            this.cle = null;
             this.batir();
         },
         toit(x) {
-            return this.faite ? this.faite[Math.max(0, Math.min(this.W - 1, x | 0))] : 0;
+            return this.faite ? this.faite[borne(x | 0, 0, this.W - 1)] : 0;
         },
         ligneToit(x) {
             return Math.round(this.pic.y + Math.abs(x - this.pic.x) * this.pente);
@@ -308,7 +307,7 @@
             this.combles(s, sol);
             this.atelier(s, sol);
             this.cave(s, sol);
-            this.temple(s, sol);
+            this.temple(s);
             this.tube(s);
             // version éteinte : même dessin, noyé dans la nuit
             this.nuit = new Uint32Array(s.d.length);
@@ -344,7 +343,7 @@
             const r = this.etroit ? 10 : 14,
                 cx = Math.round(W * (this.etroit ? 0.86 : 0.9)),
                 cy = Math.round(H * (this.etroit ? 0.575 : 0.2));
-            this.lunePos = { x: cx, y: cy, r };
+            this.lunePos = { x: cx, y: cy };
             for (let y = -r * 3; y <= r * 3; y++)
                 for (let x = -r * 3; x <= r * 3; x++) {
                     const o = octo(x, y);
@@ -376,7 +375,7 @@
             }
         },
         combles(s, sol) {
-            const { W, H, F, etroit } = this,
+            const { W, H, etroit } = this,
                 bas = this.Y(1) + H;
             for (let x = 0; x < W; x++) {
                 const t = this.toit(x);
@@ -609,7 +608,6 @@
             // départ du tube : la machine à lettres
             const m = (this.boite = { x: W - (etroit ? 32 : 52), y: S - 46 }),
                 w = etroit ? 32 : 48;
-            m.w = w;
             s.r(m.x, m.y, w, 46, OF);
             s.r(m.x + 1, m.y + 1, w - 3, 44, O);
             s.r(m.x + 1, m.y + 1, w - 3, 1, OC);
@@ -630,7 +628,7 @@
                 s.r(x, y + this.F - 2 - ((x * 5) % 4), 1, 6, P0);
             }
         },
-        temple(s, sol) {
+        temple(s) {
             const { W, H, etroit } = this,
                 y0 = this.Y(4),
                 S = (this.solTemple = y0 + H - (etroit ? (H < 250 ? 44 : 74) : Math.max(34, Math.ceil(132 / this.ech)))),
@@ -657,15 +655,13 @@
                     else if (o < R) s.px(x, y, P3);
                 }
             // vitrail : l'octogone ouvert du logo
-            const vr = etroit ? 13 : 20,
+            const vr = (this.rayonVitrail = etroit ? 13 : 20),
                 vy = (this.vitrail = y0 + Math.round(H * (etroit ? 0.13 : 0.19)));
             for (let y = -vr - 2; y <= vr + 2; y++)
                 for (let x = -vr - 2; x <= vr + 2; x++) {
                     const o = octo(x, y);
-                    if (o <= vr + 2)
-                        s.px(cx + x, vy + y, o > vr ? P3 : o > vr - 5 && !(x > 0 && y > -vr * 0.55 && y < -1) && !(x < 0 && y > 1 && y < vr * 0.55) ? OC : C('#34609A'));
+                    if (o <= vr + 2) s.px(cx + x, vy + y, o > vr ? P3 : this.enOr(x, y) ? OC : C('#34609A'));
                 }
-            this.rayonVitrail = vr;
             // colonnes
             for (const d of etroit ? [] : [-1, 1]) {
                 const X = cx + d * (R + 24);
@@ -804,6 +800,9 @@
                 o = octo(x, y);
             return o <= v && o > v - 5 && !(x > 0 && y > -v * 0.55 && y < -1) && !(x < 0 && y > 1 && y < v * 0.55);
         },
+        angleAiguille() {
+            return Math.PI / 4 + this.aiguille;
+        },
         anneau() {
             const v = this.rayonVitrail,
                 A = [];
@@ -812,13 +811,12 @@
         },
         // ---------- vagues ----------
         onde(cx, cy, force = 1, lum = 0) {
-            if (this.calme) return;
-            this.vagues.push({ x: cx / this.ech, y: cy / this.ech + this.cam, t: this.t, a: force, lum });
-            if (this.vagues.length > 9) this.vagues.shift();
+            this.ondeMonde(cx / this.ech, cy / this.ech + this.cam, force, lum);
         },
-        ondeMonde(x, y, a, lum = 0) {
+        // rayon : taille qu'a déjà la vague au départ
+        ondeMonde(x, y, a, lum = 0, rayon = 0) {
             if (this.calme) return;
-            this.vagues.push({ x, y, t: this.t, a, lum });
+            this.vagues.push({ x, y, t: this.t - rayon / CELERITE, a, lum });
             if (this.vagues.length > 9) this.vagues.shift();
         },
         champ(x, y) {
@@ -830,7 +828,7 @@
                     ex = x - o.x,
                     ey = y - o.y,
                     d = Math.sqrt(ex * ex + ey * ey) || 1,
-                    e = d - g * 105;
+                    e = d - g * CELERITE;
                 if (e > 26 || e < -44) continue;
                 const v = (Math.exp((-e * e) / 120) + 0.3 * Math.exp(-((e + 24) ** 2) / 90)) * Math.exp(-g * 1.3) * o.a * Math.min(1, g * 8);
                 f += v;
@@ -843,7 +841,7 @@
         rendu(t, camVoulue) {
             const dt = Math.min(0.05, t - (this.t || t));
             this.t = t;
-            const { W, H, sc, net, nuit, fond, nuages, devant, etroit } = this,
+            const { W, H, sc } = this,
                 HH = H + 1;
             const avant = this.cam;
             this.cam += (camVoulue - this.cam) * (this.calme ? 1 : 1 - Math.exp(-dt * 9));
@@ -862,7 +860,9 @@
                 }
                 if (this.allume[k]) this.allume[k] = this.calme ? 1 : Math.min(1, this.allume[k] + dt / 1.1);
             }
-            this.halo += ((this.souris ? 1 : 0) - this.halo) * Math.min(1, dt * 7);
+            const vise = this.souris ? 1 : 0;
+            this.halo += (vise - this.halo) * Math.min(1, dt * 7);
+            if (Math.abs(vise - this.halo) < 0.005) this.halo = vise;
             const LU = [];
             const bal = this.calme ? 0 : Math.sin(t * 1.3) * 3 + this.champ(this.suspension.x, this.suspension.y + 26)[0] * 3;
             for (const l of this.lumieres) {
@@ -877,7 +877,83 @@
             if (this.halo > 0.02 && this.sourisL) LU.push({ ...this.sourisL, R: 34 * this.halo });
             const ouv = (this.ouverture = this.calme ? (this.cam > H * 0.4 ? 9e3 : 0) : doux((this.cam - H * 0.06) / (H * 0.62)) * (Math.max(W, H * 1.3) * 1.25 + 60)),
                 defil = this.calme ? 0 : t * 2.2;
-            const pc = cy - Math.floor(cy * 0.3); // le ciel descend moins vite que la maison
+            // le décor ne change que si la caméra, les nuages ou une lumière ont bougé : sinon on reprend le précédent
+            const cle = [cy, ouv, Math.floor(defil), ...LU.flatMap(l => [l.x, l.y, l.R])].join();
+            if (cle === this.cle) sc.d.set(this.base);
+            else {
+                this.eclairer(cy, ouv, defil, LU);
+                this.base.set(sc.d);
+                this.cle = cle;
+            }
+            this.signes = [];
+            this.vivants(t, dt, cy, bal);
+            // déplacement des pixels par les vagues, comme à la surface de l'eau
+            const S = this.sortie,
+                V_ = this.vagues;
+            const force = this.tension,
+                tr = force > 0.05 && !this.calme ? Math.round(Math.sin(t * 60) * force * 1.4) : 0;
+            if (!V_.length && !tr) S.set(sc.d);
+            else {
+                this.dx.fill(0);
+                this.dy.fill(0);
+                this.fo.fill(0);
+                for (const o of V_) {
+                    const g = t - o.t,
+                        r = g * CELERITE,
+                        am = Math.exp(-g * 1.3) * o.a * Math.min(1, g * 8),
+                        oy = o.y - cy,
+                        r0 = Math.max(0, r - 32),
+                        r1 = r + 20,
+                        a0 = r0 * r0,
+                        a1 = r1 * r1;
+                    for (let y = Math.max(0, (oy - r1) | 0); y < Math.min(HH, oy + r1); y++) {
+                        const ey = y - oy;
+                        for (let x = Math.max(0, (o.x - r1) | 0); x < Math.min(W, o.x + r1); x++) {
+                            const ex = x - o.x,
+                                d2 = ex * ex + ey * ey;
+                            if (d2 < a0 || d2 > a1) continue;
+                            const d = Math.sqrt(d2) || 1,
+                                e = d - r,
+                                v = (Math.exp((-e * e) / 80) - 0.4 * Math.exp(-((e + 15) ** 2) / 90)) * am,
+                                i = y * W + x;
+                            this.dx[i] += (ex / d) * v;
+                            this.dy[i] += (ey / d) * v;
+                            if (v > 0) this.fo[i] += o.lum ? v * 1.4 : v * 0.55;
+                        }
+                    }
+                }
+                for (let y = 0, i = 0; y < HH; y++)
+                    for (let x = 0; x < W; x++, i++) {
+                        const X = borne(x - Math.round(this.dx[i] * 1.5) + tr, 0, W - 1),
+                            Y = borne(y - Math.round(this.dy[i] * 1.5), 0, HH - 1),
+                            c = sc.d[Y * W + X],
+                            f = this.fo[i];
+                        S[i] =
+                            f > 0.3 && f * 0.8 > seuil(x, y + cy) && (cy > this.devant.h || y + cy > this.toit(x))
+                                ? mele(c, force > 0.05 ? CY : OC, Math.min(0.62, f * 0.4))
+                                : c;
+                    }
+            }
+            // les symboles passent après la réfraction : la vague les porte sans les casser
+            for (const [X, Y, n, c, g] of this.signes) {
+                const G = n < 2 ? null : n < 3 ? [2, 7, 2] : g,
+                    h = G ? G.length : 2,
+                    w = G ? 3 : 2;
+                for (let j = 0; j < h; j++)
+                    for (let i = 0; i < w; i++) {
+                        if (G && !((G[j] >> (2 - i)) & 1)) continue;
+                        const x = X + i - 1,
+                            y = Y + j - (h >> 1);
+                        if (x >= 0 && x < W && y >= 0 && y < HH) S[y * W + x] = c;
+                    }
+            }
+            this.x.putImageData(this.im, 0, 0);
+            this.toile.style.transform = `translate3d(0,${-frac * this.ech}px,0)`;
+        },
+        // le décor, pixel par pixel : ciel, façade qui s'ouvre, pièces éclairées ou éteintes
+        eclairer(cy, ouv, defil, LU) {
+            const { W, H, sc, net, nuit, fond, nuages, devant } = this,
+                HH = H + 1;
             for (let y = 0; y < HH; y++) {
                 const wy = y + cy,
                     b = wy * W,
@@ -928,72 +1004,10 @@
                     sc.d[o] = lu > seuil(x, wy) ? c : nuit[i];
                 }
             }
-            this.signes = [];
-            this.vivants(t, dt, cy, bal);
-            // déplacement des pixels par les vagues, comme à la surface de l'eau
-            const S = this.sortie,
-                V_ = this.vagues;
-            this.dx.fill(0);
-            this.dy.fill(0);
-            this.fo.fill(0);
-            const force = this.tension;
-            for (const o of V_) {
-                const g = t - o.t,
-                    r = g * 105,
-                    am = Math.exp(-g * 1.3) * o.a * Math.min(1, g * 8),
-                    oy = o.y - cy,
-                    r0 = Math.max(0, r - 32),
-                    r1 = r + 20,
-                    a0 = r0 * r0,
-                    a1 = r1 * r1;
-                for (let y = Math.max(0, (oy - r1) | 0); y < Math.min(HH, oy + r1); y++) {
-                    const ey = y - oy;
-                    for (let x = Math.max(0, (o.x - r1) | 0); x < Math.min(W, o.x + r1); x++) {
-                        const ex = x - o.x,
-                            d2 = ex * ex + ey * ey;
-                        if (d2 < a0 || d2 > a1) continue;
-                        const d = Math.sqrt(d2) || 1,
-                            e = d - r,
-                            v = (Math.exp((-e * e) / 80) - 0.4 * Math.exp(-((e + 15) ** 2) / 90)) * am,
-                            i = y * W + x;
-                        this.dx[i] += (ex / d) * v;
-                        this.dy[i] += (ey / d) * v;
-                        if (v > 0) this.fo[i] += o.lum ? v * 1.4 : v * 0.55;
-                    }
-                }
-            }
-            const tr = force > 0.05 && !this.calme ? Math.round(Math.sin(t * 60) * force * 1.4) : 0;
-            for (let y = 0, i = 0; y < HH; y++)
-                for (let x = 0; x < W; x++, i++) {
-                    const X = borne(x - Math.round(this.dx[i] * 1.5) + tr, 0, W - 1),
-                        Y = borne(y - Math.round(this.dy[i] * 1.5), 0, HH - 1),
-                        c = sc.d[Y * W + X],
-                        f = this.fo[i];
-                    S[i] =
-                        f > 0.3 && f * 0.8 > seuil(x, y + cy) && (cy > this.devant.h || y + cy > this.toit(x))
-                            ? mele(c, force > 0.05 ? CY : OC, Math.min(0.62, f * 0.4))
-                            : c;
-                }
-            // les symboles passent après la réfraction : la vague les porte sans les casser
-            for (const [X, Y, n, c, g] of this.signes) {
-                const G = n < 2 ? null : n < 3 ? [2, 7, 2] : g,
-                    h = G ? G.length : 2,
-                    w = G ? 3 : 2;
-                for (let j = 0; j < h; j++)
-                    for (let i = 0; i < w; i++) {
-                        if (G && !((G[j] >> (2 - i)) & 1)) continue;
-                        const x = X + i - 1,
-                            y = Y + j - (h >> 1);
-                        if (x >= 0 && x < W && y >= 0 && y < HH) S[y * W + x] = c;
-                    }
-            }
-            this.x.putImageData(this.im, 0, 0);
-            this.toile.style.transform = `translate3d(0,${-frac * this.ech}px,0)`;
         },
         // ---------- tout ce qui bouge ----------
         vivants(t, dt, cy, bal) {
             const { W, H, sc, etroit } = this,
-                haut = k => this.Y(k) - cy,
                 vu = k => Math.abs(this.cam - this.Y(k)) < H + 10,
                 T = this.calme ? 0 : t;
             if (this.cam < H * 1.1) {
@@ -1147,7 +1161,7 @@
                         y = b.y - cy;
                     if (on) {
                         sc.r(b.x - 1, y - 1, 3, 5, O);
-                        sc.r(b.x + (f > 0 ? 0 : 0), y - 4, 1, 3, OC);
+                        sc.r(b.x, y - 4, 1, 3, OC);
                         sc.px(b.x + borne(f, -2, 2), y - 5, OC);
                         sc.r(b.x, y, 1, 3, L2);
                     }
@@ -1155,7 +1169,7 @@
             if (vu(3)) {
                 // gouttes qui tombent de la voûte
                 const g = (T * 0.55) % 1,
-                    gx = Math.round(W * (etroit ? 0.5 : 0.5)),
+                    gx = Math.round(W * 0.5),
                     y0 = this.Y(3) + 6,
                     S = this.sol(3) + 9,
                     y = y0 + (S - y0) * Math.min(1, g * 1.8) ** 2;
@@ -1172,7 +1186,6 @@
             if (vu(4)) {
                 // le sanctuaire
                 const cx = W >> 1,
-                    y0 = haut(4),
                     vy = this.vitrail - cy,
                     S = this.solTemple - cy,
                     hb = this.hublot,
@@ -1193,7 +1206,7 @@
                     else this.aiguille += (Math.round(this.aiguille / Math.PI) * Math.PI - this.aiguille) * Math.min(1, dt * 7);
                 }
                 if (hb > 0.02 && !this.orParti) {
-                    const an = Math.PI / 4 + this.aiguille + (f < 0.01 && !this.calme && T % 1 < 0.1 ? 0.13 : 0),
+                    const an = this.angleAiguille() + (f < 0.01 && !this.calme && T % 1 < 0.1 ? 0.13 : 0),
                         ca = Math.cos(an),
                         sa = Math.sin(an),
                         L = vr * 0.52,
@@ -1230,7 +1243,7 @@
                     if (a > -0.3 || f > 0.1) sc.px(wx, sy, cyan ? CY : f > 0.2 ? OC : O);
                     if (cyan && a > 0.7) sc.px(wx, sy + 1, CY);
                 }
-            this.poste(t, dt, cy);
+            this.poste(t, cy);
         },
         hibou(t, x, y) {
             const T = this.calme ? 1 : t,
@@ -1255,9 +1268,8 @@
         // ---------- la lettre remonte toute la maison par le tube, la chouette l'emporte ----------
         envoyer() {
             this.lettre = { phase: 0, t: this.t };
-            return this.lettre;
         },
-        poste(t, dt, cy) {
+        poste(t, cy) {
             const l = this.lettre;
             if (!l) return;
             const { sc } = this,

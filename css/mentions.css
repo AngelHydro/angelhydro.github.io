@@ -64,8 +64,7 @@ header a:first-child {
         sans-serif;
 }
 h1,
-h2,
-h3 {
+h2 {
     font-family: Anybody, sans-serif;
     font-stretch: 90%;
     line-height: 1.1;
@@ -80,11 +79,6 @@ h1 {
 h2 {
     font-size: 27px;
     margin: 46px 0 10px;
-}
-h3 {
-    font-size: 20px;
-    margin: 26px 0 6px;
-    color: #ebc06a;
 }
 p,
 li {
