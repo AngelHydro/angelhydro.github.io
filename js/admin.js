@@ -186,6 +186,7 @@
             note = 'Cette image est illisible. Essayez en JPEG ou en PNG.';
             return pied();
         }
+        note = '';
         convertir(k);
         dessiner();
         voirPhoto(k);
@@ -465,7 +466,7 @@
         if (location.hash === '#admin' && A.hidden) basculer(true);
     });
     addEventListener('beforeunload', e => {
-        if (!A.hidden && change()) e.preventDefault();
+        if (change()) e.preventDefault();
     });
     window.pageAdmin = page; // aussi utilisé pour générer index.html hors ligne
     if (location.hash === '#admin') basculer(true);

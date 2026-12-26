@@ -431,7 +431,7 @@ kbd {
         0 0 4px var(--n);
 }
 .legende-texte h2 {
-    font-size: 54px;
+    font-size: min(54px, 7cqw - 15px);
     color: var(--or);
     margin-bottom: 12px;
 }
