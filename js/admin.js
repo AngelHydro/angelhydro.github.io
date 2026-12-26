@@ -123,7 +123,7 @@
     function pied() {
         const c = change();
         $('.a-pied', A).innerHTML =
-            `<p role="status">${note || (c ? 'Vos changements ne sont pas encore en ligne.' : 'Tout est en ligne.')}</p><div><button class="a-btn fort" data-enligne ${c && !envoi ? '' : 'disabled'}>Mettre en ligne</button>${annule ? '<button class="a-btn" data-annule>Annuler la suppression</button>' : c ? '<button class="a-btn" data-defait>Tout annuler</button>' : ''}<button class="a-btn" data-epoque>${retro() ? 'Voir le moderne' : 'Voir le rétro'}</button>${html.classList.contains('etroit-admin') ? `<button class="a-btn" data-voir-site>${html.classList.contains('a-voir') ? 'Modifier' : 'Voir le site'}</button>` : ''}</div>`;
+            `<p role="status">${esc(note) || (c ? 'Vos changements ne sont pas encore en ligne.' : 'Tout est en ligne.')}</p><div><button class="a-btn fort" data-enligne ${c && !envoi ? '' : 'disabled'}>Mettre en ligne</button>${annule ? '<button class="a-btn" data-annule>Annuler la suppression</button>' : c ? '<button class="a-btn" data-defait>Tout annuler</button>' : ''}<button class="a-btn" data-epoque>${retro() ? 'Voir le moderne' : 'Voir le rétro'}</button>${html.classList.contains('etroit-admin') ? `<button class="a-btn" data-voir-site>${html.classList.contains('a-voir') ? 'Modifier' : 'Voir le site'}</button>` : ''}</div>`;
     }
     // l'aperçu se place tout seul sur ce qu'on modifie
     function montrer() {
@@ -275,6 +275,7 @@
             maj();
         } else if ('annule' in d) {
             (annule.onglet === 'projets' ? DATA.projets : DATA.articles).splice(annule.i, 0, annule.o);
+            if (annule.onglet === onglet && ouvert !== null && annule.i <= ouvert) ouvert++; // la fiche ouverte reste la même
             annule = null;
             dessiner();
             maj();
@@ -376,7 +377,17 @@
             .join(a);
     }
     const lireContenu = source => JSON.parse(source.match(/<script type="application\/json" id="contenu">([\s\S]*?)<\/script>/)[1]);
-    function page(source) {
+    // la page écrite vient du contenu donné, sans les copies locales d'images qui ne servent qu'à l'aperçu
+    function page(source, contenu = DATA) {
+        const avant = [DATA, LOCALES];
+        [DATA, LOCALES] = [contenu, {}];
+        try {
+            return ecrire(source);
+        } finally {
+            [DATA, LOCALES] = avant;
+        }
+    }
+    function ecrire(source) {
         const T = DATA.textes,
             json = JSON.stringify(DATA, null, 1).replace(/</g, '\\u003c');
         return Object.entries({
@@ -395,14 +406,14 @@
             note = t;
             pied();
         };
-        const locales = {};
+        const envoye = copie(); // ce qui change pendant l'envoi attendra le prochain
         dire('Mise en ligne…');
         try {
             const f = await gh(`/contents/index.html?ref=${BRANCHE}`),
                 source = deBase64(f.content);
             if (JSON.stringify(lireContenu(source)) !== JSON.stringify(enLigne))
                 throw new Error('le site a été modifié depuis l’ouverture de cette page. Attendez deux minutes, rechargez, puis refaites vos changements.');
-            for (const o of DATA.projets)
+            for (const o of envoye.projets)
                 for (const m of o.images)
                     if (m.src.startsWith('data:')) {
                         const nom =
@@ -417,12 +428,10 @@
                             chemin = `data/img/${nom}-${Date.now().toString(36)}.${type.match(/image\/(\w+)/)[1]}`;
                         dire(`Envoi de l’image « ${m.alt || o.nom} »…`);
                         await deposer(chemin, corps, `Ajout de l'image ${chemin} (mode administrateur)`);
-                        locales[chemin] = m.src;
-                        m.src = chemin;
+                        const local = (LOCALES[chemin] = m.src);
+                        for (const i of [envoye, DATA].flatMap(d => d.projets.flatMap(p => p.images))) if (i.src === local) i.src = chemin;
                     }
-            const envoye = copie(); // LOCALES n'est rempli qu'après : la page écrite garde les vrais chemins
-            await deposer('index.html', enBase64(new TextEncoder().encode(page(source))), 'Mise à jour du contenu (mode administrateur)', f.sha);
-            Object.assign(LOCALES, locales);
+            await deposer('index.html', enBase64(new TextEncoder().encode(page(source, envoye))), 'Mise à jour du contenu (mode administrateur)', f.sha);
             enLigne = envoye;
             annule = null;
             envoi = false;

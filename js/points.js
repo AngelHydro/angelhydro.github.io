@@ -11,6 +11,7 @@ const Points = (window.Points = {
     presence: 0,
     zones: [],
     largeur: () => innerWidth,
+    hauteur: () => innerHeight,
     calme: matchMedia('(prefers-reduced-motion: reduce)').matches,
     cache: {},
     maisons: {},
@@ -26,7 +27,7 @@ const Points = (window.Points = {
     taille() {
         const d = Math.min(2, devicePixelRatio || 1);
         this.W = this.largeur();
-        this.H = innerHeight;
+        this.H = this.hauteur();
         this.toile.width = this.W * d;
         this.toile.height = this.H * d;
         this.toile.style.width = this.W + 'px';
