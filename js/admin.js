@@ -1,6 +1,6 @@
 // Mode administrateur (adresse du site suivie de #admin) : à gauche les formulaires, à droite le vrai site qui change à chaque frappe.
 // « Mettre en ligne » enregistre dans le dépôt GitHub : les nouvelles images, puis index.html (bloc « contenu » et zones « rendu »).
-// Le jeton GitHub reste dans sessionStorage, le temps de l'onglet. Jamais dans localStorage : les autres dépôts publiés
+// Le jeton GitHub reste dans sessionStorage, jusqu'à « Quitter » ou la fermeture de l'onglet. Jamais dans localStorage : les autres dépôts publiés
 // sur angelhydro.github.io/<dépôt>/ partagent la même origine, donc le même stockage.
 'use strict';
 {
@@ -316,11 +316,14 @@
         BRANCHE = 'main',
         API = `https://api.github.com/repos/${DEPOT}`;
     let jeton = sessionStorage.getItem('admin-token');
+    const oublierJeton = () => {
+        jeton = null;
+        sessionStorage.removeItem('admin-token');
+    };
     async function gh(chemin, options = {}) {
         const r = await fetch(API + chemin, { cache: 'no-store', ...options, headers: { Authorization: `Bearer ${jeton}`, Accept: 'application/vnd.github+json' } });
         if (r.status === 401) {
-            jeton = null;
-            sessionStorage.removeItem('admin-token');
+            oublierJeton();
             throw new Error('le jeton GitHub n’est plus valable. Cliquez de nouveau sur « Mettre en ligne » pour en donner un autre.');
         }
         if (!r.ok) throw new Error(`GitHub a répondu ${r.status}. ${(await r.json().catch(() => ({}))).message || ''}`);
@@ -339,7 +342,7 @@
             const f = document.createElement('dialog');
             f.id = 'jeton';
             f.setAttribute('aria-labelledby', 'jeton-titre');
-            f.innerHTML = `<form method="dialog"><h2 id="jeton-titre">Votre jeton GitHub</h2><p>Il prouve que c’est bien vous. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Créez un jeton</a> limité au dépôt ${DEPOT}, avec l’accès « Contents : Read and write ». Il est oublié à la fermeture de l’onglet.</p><label>Jeton<input type="password" id="jeton-valeur" required autocomplete="off"></label><p class="a-erreur" role="alert"></p><div><button class="a-btn fort" value="ok">Valider</button><button class="a-btn" value="" formnovalidate>Annuler</button></div></form>`;
+            f.innerHTML = `<form method="dialog"><h2 id="jeton-titre">Votre jeton GitHub</h2><p>Il prouve que c’est bien vous. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Créez un jeton</a> limité au dépôt ${DEPOT}, avec l’accès « Contents : Read and write ». Il est oublié dès que vous quittez l’administration ou fermez l’onglet.</p><label>Jeton<input type="password" id="jeton-valeur" required autocomplete="off"></label><p class="a-erreur" role="alert"></p><div><button class="a-btn fort" value="ok">Valider</button><button class="a-btn" value="" formnovalidate>Annuler</button></div></form>`;
             document.body.append(f);
             $('form', f).addEventListener('submit', async e => {
                 if (e.submitter?.value !== 'ok') return;
@@ -438,8 +441,9 @@
             dire('Enregistré. Le site sera à jour dans une à deux minutes.');
         } catch (err) {
             envoi = false;
-            dire('Rien n’a été mis en ligne : ' + raison(err));
+            dire('La page en ligne n’a pas changé : ' + raison(err));
         }
+        if (A.hidden) oublierJeton(); // quittée pendant l'envoi
     }
 
     // un clic sur un projet dans l'aperçu ouvre sa fiche
@@ -460,6 +464,7 @@
     );
     function basculer(oui) {
         A.hidden = !oui;
+        if (!oui && !envoi) oublierJeton();
         html.classList.toggle('admin', oui);
         html.classList.toggle('etroit-admin', oui && html.clientWidth < 900);
         html.classList.remove('a-voir');

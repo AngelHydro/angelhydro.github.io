@@ -253,13 +253,29 @@ function placer() {
     banc.scrollLeft = Monde.glisse * e;
     $('#r-epee .autel').style.top = (Monde.solTemple + 2 - 76 - Monde.Y(4)) * e + 'px';
 }
+// les figures du moderne sont calculées une à une, dans les temps morts et hors du voyage : leur première apparition ne saccade pas
+const tempsMort = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 1500 }) : f => setTimeout(f, 80);
+let preparation = 0;
+function preparerFigures() {
+    const n = ++preparation,
+        noms = [...new Set([...$$('#moderne .scene').map(s => s.dataset.fig), 'chouette', 'onde'])];
+    (function suivante() {
+        if (n !== preparation || retro() || !noms.length) return;
+        if (!voyage) Points.preparer(noms.shift());
+        if (voyage) setTimeout(suivante, 300);
+        else tempsMort(suivante);
+    })();
+}
 function mesurer() {
     mesuree = dimensions();
     html.classList.toggle('etroit', largeur() < 760);
     const k = Monde.pret && retro() ? scrollY / Monde.ech / (Monde.H + Monde.F) : null;
     // l'époque cachée est remesurée quand on y revient (epoque)
     if (retro()) Monde.taille();
-    else Points.taille();
+    else {
+        Points.taille();
+        preparerFigures();
+    }
     $$('.large').forEach(h => {
         if ($('.ligne', h)) h.textContent = h.getAttribute('aria-label');
     });
@@ -374,7 +390,7 @@ function boucle(ms) {
                 best = s;
             }
         }
-        if (best && !voyage) Points.viser(best.dataset.fig === 'logo' && (t - sortie < 7 || (t - gestes > 9 && !calme)) ? 'chouette' : best.dataset.fig, best); // secret : la chouette revient quand plus rien ne bouge
+        if (best && !voyage) Points.viser(((t - sortie < 7 || (t - gestes > 9 && !calme)) && Points.TRAITS[best.dataset.fig]?.secret) || best.dataset.fig, best); // secret : la chouette revient quand plus rien ne bouge
         if (!(++image % 8)) Points.zones = contours();
         Points.rendu(t);
         lettres(t);
@@ -851,8 +867,11 @@ $('#r-form').addEventListener('submit', async e => {
     const fini = () => dire(f, r.texte || 'Lettre partie avec la chouette.');
     if (calme || !r.envoye || !retro()) return fini();
     dire(f, 'La lettre monte…');
-    Monde.envoyer();
-    setTimeout(() => glisser(0, 1.9, () => setTimeout(() => glisser(Monde.Y(3) * Monde.ech, 1.9, fini), 2300)), 350);
+    const partie = Monde.envoyer(),
+        arrivee = attendre(350).then(() => new Promise(fin => glisser(0, 1.9, fin)));
+    await Promise.all([partie, arrivee]);
+    if (retro()) glisser(Monde.Y(3) * Monde.ech, 1.9, fini);
+    else fini();
 });
 $('#m-form').addEventListener('submit', async e => {
     e.preventDefault();
@@ -960,6 +979,7 @@ function epoque(moderne) {
         scrollTo(0, 0);
         Points.taille();
         ajuster();
+        preparerFigures();
     } else {
         html.classList.remove('epee-retiree');
         Monde.taille();

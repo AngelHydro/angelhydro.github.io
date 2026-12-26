@@ -19,6 +19,18 @@ const Points = (window.Points = {
     autre: 0,
     tour: 0,
     autreVise: 0,
+    // ce qu'une figure a de particulier ; yeux : leur place dans le carré de 400, secret : la figure qui se cache derrière
+    TRAITS: {
+        cadran: { tourne: true },
+        photo: { double: true },
+        logo: {
+            yeux: [
+                [108, 186],
+                [134, 186],
+            ],
+            secret: 'chouette',
+        },
+    },
     init(toile) {
         this.toile = toile;
         this.c = toile.getContext('2d');
@@ -135,7 +147,9 @@ const Points = (window.Points = {
     // associe deux nuages de même taille en gardant les voisins voisins : on coupe les deux en deux, encore et encore,
     // puis on échange les paires qui se croisent. Rend, pour chaque point de A, son indice dans B
     apparier(A, B, soin = 0) {
+        // coordonnées à plat : l'appel a lieu pendant le défilement, il doit tenir dans une image
         const n = A.length,
+            [Ax, Ay, Bx, By] = [A, A, B, B].map((L, k) => Float64Array.from(L, k % 2 ? q => q.y : q => q.x)),
             a = Int32Array.from(A, (_, i) => i),
             b = Int32Array.from(a);
         const couper = (l, h) => {
@@ -145,31 +159,34 @@ const Points = (window.Points = {
                 y0 = 1e9,
                 y1 = -1e9;
             for (let i = l; i < h; i++) {
-                const q = B[b[i]];
-                if (q.x < x0) x0 = q.x;
-                if (q.x > x1) x1 = q.x;
-                if (q.y < y0) y0 = q.y;
-                if (q.y > y1) y1 = q.y;
+                const x = Bx[b[i]],
+                    y = By[b[i]];
+                if (x < x0) x0 = x;
+                if (x > x1) x1 = x;
+                if (y < y0) y0 = y;
+                if (y > y1) y1 = y;
             }
-            const v = x1 - x0 > y1 - y0 ? 'x' : 'y',
+            const large = x1 - x0 > y1 - y0,
+                va = large ? Ax : Ay,
+                vb = large ? Bx : By,
                 m = (l + h) >> 1;
-            a.subarray(l, h).sort((i, j) => A[i][v] - A[j][v]);
-            b.subarray(l, h).sort((i, j) => B[i][v] - B[j][v]);
+            a.subarray(l, h).sort((i, j) => va[i] - va[j]);
+            b.subarray(l, h).sort((i, j) => vb[i] - vb[j]);
             couper(l, m);
             couper(m, h);
         };
         couper(0, n);
         for (let k = n > 1 ? soin : 0; k > 0; k--) {
             const i = (Math.random() * n) | 0,
-                j = (i + 1 + ((Math.random() ** 3 * (n - 1)) | 0)) % n,
-                p = A[a[i]],
-                q = A[a[j]],
-                P = B[b[i]],
-                Q = B[b[j]];
-            if ((p.x - q.x) * (P.x - Q.x) + (p.y - q.y) * (P.y - Q.y) < 0) {
-                const z = b[i];
-                b[i] = b[j];
-                b[j] = z;
+                u = Math.random(),
+                j = (i + 1 + ((u * u * u * (n - 1)) | 0)) % n,
+                p = a[i],
+                q = a[j],
+                P = b[i],
+                Q = b[j];
+            if ((Ax[p] - Ax[q]) * (Bx[P] - Bx[Q]) + (Ay[p] - Ay[q]) * (By[P] - By[Q]) < 0) {
+                b[i] = Q;
+                b[j] = P;
             }
         }
         const R = new Int32Array(n);
@@ -187,6 +204,11 @@ const Points = (window.Points = {
             }),
             R = this.apparier(C, L, 30000);
         return (this.maisons[nom] = T.map((_, i) => L[R[i]]));
+    },
+    // calcule d'avance tout ce qu'une figure demandera à sa première apparition
+    preparer(nom) {
+        this.maison(nom, this.figure(nom));
+        this.contour(nom);
     },
     // change de figure. Chaque point rejoint la place libre la plus proche ; s'il en manque, des points se dédoublent, s'il y en a trop, ils fusionnent
     viser(nom, scene) {
@@ -317,7 +339,7 @@ const Points = (window.Points = {
             if (!d) return 999;
             let X = (x - P.cx) / P.e,
                 Y = (y - P.cy) / P.e;
-            if (nom === 'cadran') {
+            if (this.TRAITS[nom]?.tourne) {
                 const c = Math.cos(this.tour),
                     s = Math.sin(this.tour),
                     k = X;
@@ -402,8 +424,7 @@ const Points = (window.Points = {
             cx = r ? r.left + r.width / 2 - g : 0,
             cy = r ? r.top + r.height / 2 : 0,
             e = r ? Math.min(r.width, r.height) / 400 : 1,
-            cadran = this.fig === 'cadran',
-            photo = this.fig === 'photo',
+            { tourne, double, yeux } = this.TRAITS[this.fig] || {},
             dY = r && this.haut != null ? cy - this.haut : 0,
             houle = this.ondes.length > 0;
         const m = this.souris;
@@ -438,13 +459,13 @@ const Points = (window.Points = {
                 Y = (b[1] - 200) * e;
             let ts = b[2] * e * 0.78,
                 ta = 1;
-            if (cadran) {
+            if (tourne) {
                 const co = Math.cos(this.tour),
                     si = Math.sin(this.tour),
                     x = X;
                 X = x * co - Y * si;
                 Y = x * si + Y * co;
-            } else if (photo) {
+            } else if (double) {
                 const ici = m && this.presence > 0.02 ? Math.exp(-((((cx + X - this.ms.x) ** 2 + (cy + Y - this.ms.y) ** 2) / 5200) ** 2)) * this.presence : 0,
                     d = Math.hypot(b[0] - 200, b[1] - 200) / 300,
                     au = borner((this.autre * 1.5 - d) * 4),
@@ -453,7 +474,7 @@ const Points = (window.Points = {
             }
             let tx = cx + X,
                 ty = cy + Y;
-            if (!calme && !cadran) ty += Math.sin(b[0] * 0.02 + b[1] * 0.012 - T * 1.2) * 2.2;
+            if (!calme && !tourne) ty += Math.sin(b[0] * 0.02 + b[1] * 0.012 - T * 1.2) * 2.2;
             if (sc) {
                 tx += (q.hx - tx) * sc;
                 ty += (q.hy - ty) * sc;
@@ -489,13 +510,13 @@ const Points = (window.Points = {
             }
             q.x = tx + q.ox;
             q.y = ty + q.oy;
-            q.t = photo && u === 1 ? q.t + (ts - q.t) * Math.min(1, dt * 14) : ts;
+            q.t = double && u === 1 ? q.t + (ts - q.t) * Math.min(1, dt * 14) : ts;
             q.a = ta;
             if (q.a < 0.01 || q.y < -20 || q.y > H + 20) continue;
             let x = q.x,
                 y = q.y,
                 voile = 1;
-            if (!photo && sc < 0.5 && this.presence > 0.02 && this.ms) {
+            if (!double && sc < 0.5 && this.presence > 0.02 && this.ms) {
                 const sx = x - this.ms.x,
                     sy = y - this.ms.y,
                     d2 = sx * sx + sy * sy;
@@ -512,7 +533,7 @@ const Points = (window.Points = {
             c.fillStyle = eclat > 0.93 ? '#FFF3D6' : eclat > 0.45 ? '#F8DC9A' : this.OR;
             c.fillRect(x - q.t / 2, y - q.t / 2, q.t, q.t);
         }
-        if (this.fig === 'logo' && sc < 0.3 && !calme) this.yeux(t, cx, cy, e);
+        if (yeux && sc < 0.3 && !calme) this.regarder(yeux, t, cx, cy, e);
         c.globalAlpha = 1;
     },
     // 0 avant a, 1 après b, sans angle entre les deux
@@ -579,16 +600,16 @@ const Points = (window.Points = {
         }
     },
     // indice : par moments, quelqu'un regarde par l'ouverture du logo
-    yeux(t, cx, cy, e) {
+    regarder(yeux, t, cx, cy, e) {
         const u = t % 7.5,
             o = u > 2.2 && u < 5.6 ? (u > 3.9 && u < 4.05 ? 0.15 : Math.min(1, (u - 2.2) * 6, (5.6 - u) * 6)) : 0;
         if (o <= 0) return;
         const c = this.c,
             m = this.souris;
         c.globalAlpha = 1;
-        for (const X of [108, 134]) {
+        for (const [X, Y] of yeux) {
             const x = cx + (X - 200) * e,
-                y = cy - 14 * e,
+                y = cy + (Y - 200) * e,
                 h = 17 * e * o;
             c.fillStyle = '#F8DC9A';
             c.fillRect(x - 8.5 * e, y - h / 2, 17 * e, h);
