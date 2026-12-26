@@ -1,0 +1,99 @@
+@font-face {
+    font-family: 'Anybody';
+    font-weight: 100 900;
+    font-stretch: 50% 150%;
+    font-display: swap;
+    src: url(../data/fonts/anybody-latin.woff2) format('woff2');
+}
+@font-face {
+    font-family: 'Manrope';
+    font-weight: 200 800;
+    font-display: swap;
+    src: url(../data/fonts/manrope-latin.woff2) format('woff2');
+}
+* {
+    box-sizing: border-box;
+}
+html {
+    background: #1b1229;
+    color-scheme: dark;
+}
+body {
+    margin: 0 auto;
+    max-width: 780px;
+    padding: 0 24px 60px;
+    color: #e9e0f4;
+    font:
+        17px/1.65 Manrope,
+        sans-serif;
+}
+a {
+    color: #ebc06a;
+    text-underline-offset: 4px;
+}
+:focus-visible {
+    outline: 3px solid #7fe0a8;
+    outline-offset: 3px;
+}
+.skip-link {
+    position: absolute;
+    left: -999px;
+}
+.skip-link:focus {
+    left: 24px;
+    top: 12px;
+    background: #ebc06a;
+    color: #1b1229;
+    padding: 10px 14px;
+}
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 22px 0;
+}
+header a:first-child {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #e9e0f4;
+    text-decoration: none;
+    font:
+        750 20px/1 Anybody,
+        sans-serif;
+}
+h1,
+h2,
+h3 {
+    font-family: Anybody, sans-serif;
+    font-stretch: 90%;
+    line-height: 1.1;
+    color: #f4effa;
+    text-wrap: balance;
+}
+h1 {
+    font-size: clamp(38px, 8vw, 68px);
+    font-weight: 750;
+    margin: 40px 0 20px;
+}
+h2 {
+    font-size: 27px;
+    margin: 46px 0 10px;
+}
+h3 {
+    font-size: 20px;
+    margin: 26px 0 6px;
+    color: #ebc06a;
+}
+p,
+li {
+    text-wrap: pretty;
+}
+footer {
+    border-top: 2px solid #4a4258;
+    margin-top: 50px;
+    padding-top: 20px;
+    color: #c0b2d8;
+    font-size: 15px;
+}

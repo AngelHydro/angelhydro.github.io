@@ -1,21 +1,340 @@
-/* Mode administrateur (index.html?admin) : chargé par js/admin.js, seulement à la demande */
-.admin-bar { position: sticky; z-index: 999; top: var(--header-h); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 16px; background: var(--violet-nuit); border-bottom: 2px solid var(--or); font-family: 'Pixelify Sans'; color: white; }
-.admin-bar button { white-space: nowrap; }
-html[data-admin] { scroll-padding-top: calc(var(--header-h) + var(--admin-h, 0px)); }
-@media (max-width: 768px) { .admin-bar { padding: 6px 12px; gap: 6px; } .admin-bar button { font-size: 13px; padding: 4px 8px; } }
-.admin-bar strong { color: var(--or); margin-right: auto; }
-.admin-ui button, .admin-bar button, .admin-dialog button { font: inherit; font-size: 15px; padding: 6px 12px; border-radius: 8px; border: 2px solid var(--or); background: var(--violet-nuit); color: white; cursor: pointer; }
-.admin-bar button.primary, .admin-dialog button.primary { background: var(--or); color: var(--texte-fonce); }
-.admin-ui { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px; font-family: 'Pixelify Sans'; }
-.admin-ui button { font-size: 13px; padding: 4px 8px; }
-[data-admin] [contenteditable] { outline: 1px dashed rgba(235, 192, 106, 0.6); outline-offset: 2px; cursor: text; }
-[data-admin] [contenteditable]:focus { outline: 2px solid var(--or); }
-[data-admin] .project-overlay { display: none; }
-.admin-dialog { border: 2px solid var(--or); border-radius: 12px; background: var(--violet-nuit); color: white; font-family: 'Pixelify Sans'; max-width: min(460px, calc(100vw - 32px)); }
-.admin-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
-.admin-dialog label { display: block; margin: 12px 0 6px; }
-.admin-dialog input[type=password] { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 8px; border: 2px solid var(--violet-clair); background: transparent; color: white; font: inherit; }
-.admin-dialog a { color: var(--or); }
-.admin-dialog .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
-.admin-dialog h2 { font-size: 24px; padding: 0; }
-[data-admin] .hud { display: none; } /* la barre d'expérience cachait « Enregistrer » sur mobile */
+/* ---------- mode administrateur ---------- */
+.admin {
+    --pan: 440px;
+}
+.admin.etroit-admin {
+    --pan: 0px;
+}
+#admin {
+    position: fixed;
+    z-index: 50;
+    inset: 0 auto 0 0;
+    width: 440px;
+    display: flex;
+    flex-direction: column;
+    background: #f6f2fa;
+    color: #241733;
+    font:
+        16px/1.45 Manrope,
+        sans-serif;
+    color-scheme: light;
+}
+#admin h2 {
+    font: 700 20px/1.2 Manrope;
+    letter-spacing: 0;
+}
+#admin small {
+    color: #645877;
+}
+.a-tete {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px 10px;
+}
+.a-lien {
+    border: 0;
+    background: none;
+    padding: 8px 0;
+    color: #5b3f96;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+.a-onglets {
+    display: flex;
+    gap: 22px;
+    padding: 0 20px;
+    border-bottom: 1px solid #d8cee6;
+}
+.a-onglets button {
+    border: 0;
+    background: none;
+    padding: 12px 0;
+    font-weight: 600;
+    color: #645877;
+    border-bottom: 3px solid transparent;
+}
+.a-onglets [aria-selected='true'] {
+    color: #241733;
+    border-color: #c2912f;
+}
+.a-corps {
+    flex: 1;
+    overflow: auto;
+    padding: 16px 20px 24px;
+}
+.a-ligne {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid #e3dbee;
+}
+.a-ligne > button:first-of-type {
+    flex: 1;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-height: 64px;
+    border: 0;
+    background: none;
+    text-align: left;
+    font-weight: 600;
+    padding: 8px 0;
+}
+.a-ligne small {
+    display: block;
+    font-weight: 400;
+}
+.a-ligne img {
+    width: 46px;
+    height: 40px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    background: #2b1d40;
+    border-radius: 6px;
+    padding: 4px;
+}
+.a-ic {
+    width: 36px;
+    height: 40px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: #5b3f96;
+    display: grid;
+    place-items: center;
+}
+.a-ic:hover {
+    background: #e9e0f4;
+}
+.a-ic:disabled {
+    opacity: 0.25;
+    cursor: default;
+}
+#admin label {
+    font-weight: 600;
+    margin-bottom: 16px;
+}
+#admin label small {
+    font-weight: 400;
+    display: block;
+}
+#admin :is(input:not([type='checkbox']):not([type='file']):not([type='radio']), textarea) {
+    display: block;
+    width: 100%;
+    margin-top: 5px;
+    padding: 11px 12px;
+    border: 1px solid #a99bbd;
+    border-radius: 8px;
+    background: #fff;
+    font-size: 16px;
+    color: #241733;
+    font-weight: 400;
+    resize: vertical;
+}
+#admin :focus-visible {
+    outline-color: #5b3f96;
+}
+.a-obj {
+    border: 0;
+    margin: 0 0 16px;
+    padding: 0;
+}
+.a-obj legend {
+    font-weight: 600;
+    padding: 0 0 6px;
+}
+.a-obj div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.a-obj label {
+    margin: 0 !important;
+    cursor: pointer;
+}
+.a-obj input {
+    position: absolute;
+    opacity: 0;
+}
+.a-obj img {
+    display: block;
+    width: 70px;
+    height: 58px;
+    padding: 8px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    background: #2b1d40;
+    border-radius: 8px;
+}
+.a-obj input:checked + img {
+    box-shadow: 0 0 0 3px #c2912f;
+}
+.a-obj input:focus-visible + img {
+    outline: 3px solid #5b3f96;
+    outline-offset: 3px;
+}
+#admin .a-case {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 44px;
+}
+.a-case input {
+    width: 22px;
+    height: 22px;
+    accent-color: #5b3f96;
+}
+.a-btn {
+    border: 0;
+    border-radius: 10px;
+    padding: 12px 18px;
+    min-height: 46px;
+    font-weight: 700;
+    background: #e4d9f1;
+    color: #241733;
+}
+.a-btn.fort {
+    background: #5b3f96;
+    color: #fff;
+}
+.a-btn:disabled {
+    background: #ddd5e6;
+    color: #6d6280;
+    cursor: default;
+}
+.a-pied {
+    border-top: 1px solid #d8cee6;
+    padding: 14px 20px 16px;
+    background: #fff;
+}
+.a-pied p {
+    margin: 0 0 10px;
+    font-size: 15px;
+}
+.a-pied div {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.a-erreur {
+    color: #a3242f;
+    font-weight: 600;
+}
+.etroit-admin #admin {
+    width: 100%;
+}
+.etroit-admin.a-voir #admin {
+    inset: auto 0 0 0;
+    height: auto;
+}
+.etroit-admin.a-voir :is(.a-corps, .a-onglets, .a-tete) {
+    display: none;
+}
+
+.a-img {
+    display: grid;
+    grid-template-columns: 72px 1fr auto;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 10px;
+}
+.a-img img {
+    width: 72px;
+    height: 54px;
+    object-fit: cover;
+    border-radius: 8px;
+    background: #2b1d40;
+}
+.a-img input {
+    margin: 0 !important;
+}
+#admin .a-suppr {
+    color: #a3242f;
+}
+.a-ajout {
+    margin-top: 18px;
+}
+.a-sous {
+    font-weight: 600;
+    margin: 0 0 8px;
+}
+#a-image {
+    margin-top: 8px;
+}
+/* photos */
+.a-photo {
+    padding: 0 0 20px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #e3dbee;
+}
+.a-photo h3 {
+    font: 700 17px/1.3 Manrope;
+    letter-spacing: 0;
+    margin: 0 0 10px;
+}
+.a-vues {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+.a-vues canvas {
+    height: 150px;
+    border-radius: 8px;
+    background: #1b1229;
+}
+.a-vues canvas:first-child {
+    image-rendering: pixelated;
+}
+.a-photo input[type='range'] {
+    display: block;
+    width: 100%;
+    accent-color: #5b3f96;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+}
+/* jeton GitHub */
+#jeton {
+    width: min(480px, calc(100vw - 32px));
+    border: 0;
+    border-radius: 16px;
+    padding: 26px;
+    background: #f6f2fa;
+    color: #241733;
+    font:
+        16px/1.5 Manrope,
+        sans-serif;
+    color-scheme: light;
+}
+#jeton::backdrop {
+    background: rgba(27, 18, 41, 0.7);
+}
+#jeton h2 {
+    font: 700 22px/1.2 Manrope;
+    letter-spacing: 0;
+    margin-bottom: 12px;
+}
+#jeton a {
+    color: #5b3f96;
+}
+#jeton label {
+    font-weight: 600;
+}
+#jeton input {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+    padding: 11px 12px;
+    border: 1px solid #a99bbd;
+    border-radius: 8px;
+    background: #fff;
+    font-size: 16px;
+    color: #241733;
+}
+#jeton div {
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+}
